@@ -1,8 +1,8 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const ctx=$('game').getContext('2d');
-const art={}, files={bottleKnockout:'bottle-knockout',knockout:'kiss-knockout',malaAura:'mala-aura',rice:'rice-bowl',idle:'monk-idle',run:'monk-profile-v2',jump:'monk-jump-apex',slide:'monk-slide-v2',parry:'monk-bowl-parry',drink:'monk-drink',red:'hug',thrower:'old',thrower1:'old1',thrower2:'old2',market:'quiet-market'};
-const levels=['Улица Строителей','Берёзовый переулок','Районная площадь'];
+const art={}, files={bottleKnockout:'bottle-knockout',knockout:'kiss-knockout',malaAura:'mala-aura',rice:'rice-bowl',idle:'monk-idle',run:'monk-profile-v2',jump:'monk-jump-apex',slide:'monk-slide-v2',parry:'monk-bowl-parry',drink:'monk-drink',red:'hug',thrower:'old',thrower1:'old1',thrower2:'old2',market:'quiet-market',redSquare:'red-square',terminal:'sheremetyevo',hop:'monk-hop',bags:'terminal-bags'};
+const levels=['Улица Бебеля','Красная площадь','Аэропорт Шереметьево'];
 const courses=[
  'red thrower red thrower red',
  'thrower red thrower red thrower red',
@@ -25,6 +25,8 @@ const gravity=1040, flightHeight=57, doubleJumpApex=198;
 let jumpsUsed=0, flipElapsed=0, flipDuration=0, flipDirection=1;
 const held=new Map(), cycles={};
 const size={mala:119,idle:119,run:119,jump:96,slide:83,parry:119,drink:119,red:111,thrower:94};
+const devMode=new URLSearchParams(location.search).get('dev')==='1';
+let devInvincible=false;
 const riceKey='monk-rice-v1';
 function loadRice(){
  try{
@@ -33,13 +35,13 @@ function loadRice(){
  }catch{}
  return {balance:0,claims:[]}
 }
-const wallet=loadRice();
+const wallet=devMode?{balance:0,claims:[]}:loadRice();
 if(wallet.order==='dual'||wallet.gear==='dual'){
  if(wallet.order==='dual'){wallet.balance+=8;wallet.order=null}
  if(wallet.gear==='dual')wallet.gear=null;
  saveRice()
 }
-function saveRice(){try{localStorage.setItem(riceKey,JSON.stringify(wallet))}catch{}}
+function saveRice(){if(devMode)return;try{localStorage.setItem(riceKey,JSON.stringify(wallet))}catch{}}
 const goods={
  water:{name:'Долить воды',price:6,info:'Три глотка вместо двух.'},
  lining:{name:'Гладкая подкладка',price:5,info:'На следующей улице подкат (↓) длится на 50% дольше и проходит на 50% дальше.'},
@@ -47,7 +49,7 @@ const goods={
 };
 wallet.bank=Number.isSafeInteger(wallet.bank)&&wallet.bank>=0?wallet.bank:0;
 const auraDuration=4, malaDrawDuration=1.36, malaReturnDuration=.69;
-let gear=null,malaReady=false,malaReturnRemaining=0,malaDrawRemaining=0,auraRemaining=0;
+let gear=null,malaReady=false,malaReturnRemaining=0,auraRemaining=0;
 function refreshGear(){
  $('malaCharge').hidden=!malaReady&&auraRemaining<=0;
  $('malaButton').hidden=!malaReady;
@@ -76,7 +78,7 @@ for(const [key,item] of Object.entries(goods)){
 function openShop(){
  state='shop';held.clear();wallet.stop=level;saveRice();
  $('card').hidden=true;$('shop').hidden=false;
- $('teaWelcome').textContent=level===0?'Чайщик подаёт стакан воды. «Передохни с дороги».':'Чайщик ставит чайник на прилавок. «До площади одна улица».';
+ $('teaWelcome').textContent=level===0?'Чайщик подаёт стакан воды. «Передохни с дороги».':'Чайщик ставит чайник на прилавок. «Дальше — аэропорт Шереметьево».';
  shopView();$('onward').focus()
 }
 $('deposit').onclick=()=>{
@@ -94,7 +96,7 @@ $('onward').onclick=()=>{
  gear=wallet.order||null;wallet.order=null;wallet.stop=null;
  wallet.checkpoint=level+1;wallet.gear=gear;saveRice();begin(level+1)
 };
-let bowls=[],catchStarted=-1;
+let bowls=[],streetRiceTotal=0,catchStarted=-1;
 function placeRice(){
  const layout=[[175,42],[219,42],[263,42]];
  actors.forEach((a,i)=>{
@@ -102,6 +104,7 @@ function placeRice(){
   for(const [dx,h] of pattern)layout.push([a.home+dx,h]);
   if(i===actors.length-1)layout.push([a.home+160,248]);
  });
+ streetRiceTotal=layout.length;
  return layout.map(([x,h],i)=>({x,h,id:level+'-'+i})).filter(b=>!wallet.claims.includes(b.id))
 }
 function collectRice(){
@@ -132,10 +135,12 @@ function direction(){return Math.sign([...held.values()].reduce((a,b)=>a+b,0))}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function line(x,y,X,Y,c,w=1){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke()}
 function scenery(){
- const bg=art.market;
- const w=Math.round(bg.width*ground/bg.height);
+ const bg=[art.market,art.redSquare,art.terminal][level];
+ const backdropHeight=level===2?360:ground;
+ const w=Math.round(bg.width*backdropHeight/bg.height);
  const offset=(camera*.46)%w;
- for(let x=-offset;x<width;x+=w)ctx.drawImage(bg,Math.round(x),0,w+1,ground);
+ for(let x=-offset;x<width;x+=w)ctx.drawImage(bg,Math.round(x),0,w+1,backdropHeight);
+ if(level===2)return;
  rect(0,ground,width,62,'#777175');rect(0,ground,width,4,'#969296');
  for(let row=0;row<4;row++)for(let j=-1;j<width/64+2;j++){
   const x=j*64+(row%2)*32-camera%64,y=ground+7+row*14;
@@ -166,16 +171,35 @@ function panel(s,h,p,b){state=s;$('recover').hidden=s!=='lost'||!wallet.bank;$('
 let knockout=null; kissLayer.style.display='none';
 function begin(n){
  knockout=null; kissLayer.style.display='none';
- $('shop').hidden=true;malaReady=gear==='mala';malaReturnRemaining=0;malaDrawRemaining=0;auraRemaining=0;refreshGear();
+ $('shop').hidden=true;malaReady=gear==='mala';malaReturnRemaining=0;auraRemaining=0;refreshGear();
  level=n;time=0;hp=3;water=gear==='water'?3:2;inv=0;remaining=0;action='run';
  playerX=90;camera=0;facing=1;walkDistance=0;moving=false;altitude=0;vertical=0;onFloor=true;jumpsUsed=0;flipDuration=0;held.clear();shots=[];
  let throwerVariant=0, guestVariant=n;
- actors=courses[n].map((kind,i)=>({kind,skin:kind==='thrower'?throwerVariant++%3:guestVariant++%5,home:480+i*345,x:480+i*345,phase:i,face:1,fired:0,hit:false}));
- bowls=placeRice();catchStarted=-1;
- endX=actors.at(-1).home+300;
+ actors=courses[n].map((kind,i)=>({kind,skin:kind==='thrower'?throwerVariant++%3:guestVariant++%5,home:640+i*450,x:640+i*450,phase:i,face:1,fired:0,hit:false}));
+ catchStarted=-1;
+ belts=[];
+ endX=actors.at(-1).home+430;
+ puddles=actors.map((a,i)=>({x:a.home-250,w:110+level*22+(i%2)*16}));
+ if(level===2){
+  puddles=[];
+  let start=390;
+  actors.forEach((actor,i)=>{
+   const group=terminalBags(start,154+(i%2)*16);
+   puddles.push(...group);
+   const last=group[2];
+   actor.home=actor.x=last.x+last.w+740;
+   start=actor.home+740;
+  });
+  const finalGroup=terminalBags(start,178);
+  puddles.push(...finalGroup);
+  for(let i=0;i<puddles.length;i+=3)belts.push(terminalBelt(puddles.slice(i,i+3),i/3));
+  endX=finalGroup[2].x+finalGroup[2].w+220;
+ }
+ bowls=placeRice();
+ wetUntil=0;splash=null;
  state='play';$('card').hidden=true;$('location').textContent=levels[n];message(malaReady?'Чётки: C / С включает защиту на 4 секунды':'← →  Ходьба     ↑  Прыжок',3);hud()
 }function hud(){
- $('hearts').textContent='♥'.repeat(hp)+'♡'.repeat(3-hp);
+ $('hearts').innerHTML='♥'.repeat(Math.floor(hp))+(hp%1?'<span style="display:inline-block;position:relative">♡<span style="position:absolute;inset:0;clip-path:inset(0 50% 0 0)">♥</span></span>':'')+'♡'.repeat(Math.floor(3-hp));
  $('hearts').setAttribute('aria-label','Самообладание '+hp+' из 3');
  $('waterCount').textContent=water+'/'+(gear==='water'?3:2);
  $('riceCount').textContent=wallet.balance
@@ -185,7 +209,7 @@ function act(a){
  if(state!=='play')return;
  if(a==='mala'){
   if(!malaReady)return;
-  malaReady=false;malaDrawRemaining=malaDrawDuration;refreshGear();
+  malaReady=false;auraRemaining=auraDuration;refreshGear();tone(610);
   return
  }
  if(remaining>0)return;
@@ -198,7 +222,7 @@ function act(a){
   flipElapsed=0;flipDirection=facing;flipDuration=.60
  }
  onFloor=false;return
-}if(a==='slide'&&!onFloor)return;if(a==='drink'){if(!water||hp===3){message(water?'Самообладание полное':'Бутылка пуста');return}water--;hp++;hud();message('+1 самообладание');tone(490)}action=a;remaining=durations[a]*(a==='slide'&&gear==='lining'?1.5:1)}
+}if(a==='slide'&&!onFloor)return;if(a==='drink'){if(!water||hp===3){message(water?'Самообладание полное':'Бутылка пуста');return}const healed=Math.min(1,3-hp);water--;hp+=healed;hud();message(healed===1?'+1 сердце':'+½ сердца');tone(490)}action=a;remaining=durations[a]*(a==='slide'&&gear==='lining'?1.5:1)}
 function pause(){held.clear();if(state==='play'){panel('pause','Пауза',levels[level],'Продолжить')}else if(state==='pause'){state='play';$('card').hidden=true}}
 function proceed(){audioStart();if(state==='pause')pause();else if(state==='next')begin(level+1);else if(state==='lost')begin(level);else if(state==='intro'&&Number.isInteger(wallet.stop)){level=wallet.stop;openShop()}else if(state==='intro'||state==='win'){gear=wallet.gear||null;begin(wallet.checkpoint||0)}}
 $('go').onclick=proceed;$('pause').onclick=pause;document.querySelectorAll('[data-act]').forEach(b=>b.onpointerdown=e=>{e.preventDefault();act(b.dataset.act)});
@@ -217,9 +241,9 @@ for(const button of document.querySelectorAll('[data-dir]')){
 function finishDefeat(){
  panel('lost','Минуту тишины…','Монах поправляет очки и собирается с духом.','Попробовать ещё')
 }
-function hurt(attacker,shot){
- if(inv||auraRemaining>0||hp<=0)return;
- hp--;inv=1.35;
+function hurt(attacker,shot,damage=1){
+ if(devInvincible||hp<=0||(damage===1&&(inv||auraRemaining>0)))return;
+ hp=Math.max(0,hp-damage);inv=1.35;
  if(shot){
   const clip=hp===0?bottleKnockout:bottleHit;
   clip.currentTime=0;
@@ -229,7 +253,7 @@ function hurt(attacker,shot){
   clip.currentTime=0;
   clip.play().catch(()=>{});
  }else tone(145);
- message('−1 самообладание');hud();
+ message(damage===0.5?(level===2?'Споткнулся! −½ сердца':'Лужа! −½ сердца'):'−1 самообладание');hud();
  if(hp>0)return;
  wallet.balance=0;wallet.claims=[];saveRice();hud();held.clear();
  if(attacker?.kind==='red'){
@@ -292,11 +316,6 @@ function drawKnockout(){
 }
 function updateMala(dt){
  malaReturnRemaining=Math.max(0,malaReturnRemaining-dt);
- if(malaDrawRemaining>0){
-  malaDrawRemaining=Math.max(0,malaDrawRemaining-dt);
-  if(!malaDrawRemaining){auraRemaining=auraDuration;refreshGear();tone(610)}
-  return
- }
  if(auraRemaining>0){
   const before=Math.ceil(auraRemaining);
   auraRemaining=Math.max(0,auraRemaining-dt);
@@ -304,21 +323,79 @@ function updateMala(dt){
   if(before!==Math.ceil(auraRemaining))refreshGear()
  }
 }
+let belts=[],puddles=[],wetUntil=0,splash=null;
+function drawPuddles(){
+ for(const b of belts)if(b.right>camera&&b.left<camera+width)drawBelt(ctx,b.left-camera,ground,b,time);
+ for(const p of puddles){
+  const x=p.x-camera;
+  if(x+p.w<0||x>width)continue;
+  if(level===2){
+   ctx.save();if(p.clipLeft>p.x||p.clipRight<p.x+p.w){ctx.beginPath();ctx.rect(p.clipLeft-camera,ground-beltHeight-48,p.clipRight-p.clipLeft,55);ctx.clip()}
+   drawSuitcase(ctx,art.bags,x,ground-beltHeight,p.w,p.variant,time-p.hitAt,p.hitDir);ctx.restore()
+   continue
+  }
+  ctx.save();
+  ctx.translate(x,ground);
+  ctx.scale(p.w,1);
+  ctx.beginPath();
+  ctx.moveTo(0,1);
+  ctx.bezierCurveTo(.03,-4,.18,-2,.26,-6);
+  ctx.bezierCurveTo(.39,-11,.53,-4,.67,-6);
+  ctx.bezierCurveTo(.81,-8,.98,-4,1,1);
+  ctx.bezierCurveTo(.97,5,.82,4,.72,8);
+  ctx.bezierCurveTo(.59,12,.48,6,.35,8);
+  ctx.bezierCurveTo(.21,10,.03,6,0,1);
+  ctx.closePath();
+  const water=ctx.createLinearGradient(0,-8,0,10);
+  water.addColorStop(0,'#193951');water.addColorStop(.38,'#95cee5');
+  water.addColorStop(.63,'#538db0');water.addColorStop(1,'#19364e');
+  ctx.fillStyle=water;ctx.fill();ctx.clip();
+  for(let i=0;i<5;i++){
+   ctx.beginPath();
+   ctx.ellipse(.13+i*.18,Math.sin(i*3+p.x)*4,.04+.012*Math.sin(time*2+i),.65,0,0,Math.PI*2);
+   ctx.fillStyle='rgba(222,248,255,.86)';ctx.fill();
+  }
+  ctx.restore();
+ }
+ if(level===2||!splash)return;
+ const t=time-splash.at;
+ if(t>.42)return;
+ for(let i=0;i<10;i++){
+  const y=ground-(85+(i%3)*22)*t+300*t*t;
+  if(y<ground){ctx.beginPath();ctx.ellipse(splash.x-camera+(i-4.5)*24*t,y,1.8,3,(i-4.5)*.16,0,Math.PI*2);ctx.fillStyle=i%2?'#78bfe5':'#c8efff';ctx.fill();ctx.strokeStyle='#234d69';ctx.lineWidth=1;ctx.stroke()}
+ }
+}
 function update(dt){
  updateMala(dt);time+=dt;remaining=Math.max(0,remaining-dt);if(!remaining)action='run';
  inv=Math.max(0,inv-dt);noticeTime-=dt;
  const sliding=action==='slide';
  const dir=sliding?facing:direction();if(dir)facing=dir;
+ for(const b of belts)moveBags(b,time);
+ const riding=onFloor&&altitude===beltHeight&&belts.find(b=>playerX>=b.left&&playerX<=b.right);
  const prevX=playerX;
- playerX=Math.max(0,Math.min(endX,playerX+dir*(sliding?speed*1.35:speed)*dt));
- moving=playerX!==prevX;walkDistance+=Math.abs(playerX-prevX);
+ playerX=Math.max(0,Math.min(endX,playerX+(riding?riding.speed*dt:0)+dir*(sliding?speed*1.35:speed)*(time<wetUntil?.65:1)*dt));
+ const platform=belts.find(b=>playerX>=b.left&&playerX<=b.right);
+ let floor=0;
+ if(platform){
+  if(altitude>=beltHeight)floor=beltHeight;
+  else playerX=prevX<platform.left?platform.left-.01:platform.right+.01;
+ }
+ moving=!!dir&&playerX!==prevX;walkDistance+=Math.abs(playerX-prevX);
  camera=Math.max(0,Math.min(endX-width*.76,playerX-width*.35));
  altitude+=vertical*dt-gravity*dt*dt/2;vertical-=gravity*dt;
  if(flipDuration){flipElapsed+=dt;if(flipElapsed>=flipDuration)flipDuration=0}
- if(altitude<=0){altitude=0;vertical=0;onFloor=true;jumpsUsed=0;flipDuration=0}
+ if(altitude<=floor){altitude=floor;vertical=0;onFloor=true;jumpsUsed=0;flipDuration=0}else onFloor=false;
+ const puddle=(level===2?floor===beltHeight&&altitude<beltHeight+34:onFloor)&&puddles.find(p=>playerX>=(p.clipLeft??p.x)&&playerX<=(p.clipRight??(p.x+p.w)));
+ if(puddle&&puddle!==splash?.contact){
+  if(level===2){
+   puddle.hitAt=time;puddle.hitDir=facing;
+  }
+  splash={x:playerX,at:time,contact:puddle,dir:facing};wetUntil=time+.85;hurt(null,null,0.5);if(state!=='play')return;
+ }
+ if(!puddle&&splash)splash.contact=null;
  collectRice();
  for(const a of actors){
- if(a.fall)continue;
+ if(a.fall||a.salute)continue;
  const k=a.kind,prev=a.x;
  if(k==='red'){
   const gap=playerX-a.x;
@@ -326,6 +403,7 @@ function update(dt){
   if(a.chasing){
    if(!a.dash || time>=a.dash){a.face=Math.sign(gap)||a.face;a.dash=time+.85}
    a.x+=a.face*144*dt;
+   if(level===2)a.x=Math.max(a.home-220,Math.min(a.home+220,a.x));
   }
  }else if(k==='thrower'){
   a.acting=!!a.throwing||Math.abs(playerX-a.x)<360;
@@ -341,7 +419,7 @@ function update(dt){
    const t=a.throwing,age=time-t.start;
    if(age>=.48&&!t.released){
     t.released=true;
-    shots.push({owner:a,x:a.x+t.dir*releaseReach,h:releaseHeight,age:0,v:t.dir*215,life:2.4})
+    shots.push({owner:a,x:a.x+t.dir*(level===1?size.red*.43:releaseReach),startH:level===1?size.red*.73:releaseHeight,h:level===1?size.red*.73:releaseHeight,age:0,v:t.dir*215,life:2.4})
    }
    if(age>=.95)a.throwing=null
   }
@@ -357,7 +435,9 @@ function update(dt){
   if(s.reflected){
    const dx=s.owner.x-s.x;
    if(Math.abs(dx)<=12+300*dt){
-    if(!s.owner.fall){
+    if(level===1){
+     s.owner.salute??={at:time,face:Math.sign(playerX-s.owner.x)||-1};s.owner.throwing=null;
+    }else if(!s.owner.fall){
      s.owner.fall={at:time,dir:Math.sign(dx)||Math.sign(s.v),impact:s.x};
      tone(185)
     }
@@ -367,7 +447,7 @@ function update(dt){
   }
   const previousX=s.x;
   s.age+=dt;s.x+=s.v*dt;s.life-=dt;
-  s.h=flightHeight+(releaseHeight-flightHeight)*Math.max(0,1-s.age/.24);
+  s.h=flightHeight+(s.startH-flightHeight)*Math.max(0,1-s.age/.24);
   if(s.life<=0)continue;
   const contactX=playerX+facing*bowlReach;
   if(action==='parry'&&!flipDuration&&facing===-Math.sign(s.v)&&Math.abs(s.h-altitude-bowlHeight)<12&&
@@ -392,7 +472,7 @@ function leaveStreet(dt){
  vertical-=gravity*dt;altitude=Math.max(0,altitude+vertical*dt);onFloor=altitude===0;
  if(playerX-camera<width+65)return;
  if(level<2){wallet.order=null;openShop()}
- else{wallet.claims=[];wallet.checkpoint=0;wallet.gear=null;saveRice();panel('win','На районной площади','Атиша вышел на площадь. Собрано риса: '+wallet.balance+'.','Сыграть ещё')}
+ else{wallet.claims=[];wallet.checkpoint=0;wallet.gear=null;saveRice();panel('win','В аэропорту Шереметьево','Рис, собранный в терминале: '+(streetRiceTotal-bowls.length)+' из '+streetRiceTotal+'. Рис в кошельке: '+wallet.balance+'.','Сыграть ещё')}
 }
 
 function character(k,x,bottom,height,flip,phase,walking,rotation=0){
@@ -406,7 +486,7 @@ function character(k,x,bottom,height,flip,phase,walking,rotation=0){
 function render(){
  if(state==='shop')return;ctx.imageSmoothingEnabled=false;scenery();
  if(state==='intro'||state==='loading'){sprite('run',width*.72,ground,128);return}
- drawRice();
+ drawPuddles();drawRice();
 
  for(const a of actors){const k=a.kind;let x=a.x-camera;
  if(knockout?.guest===a)x+=knockout.facing*32*Math.min(1,knockout.elapsed/.85);if(x< -220||x>width+180)continue;
@@ -416,6 +496,17 @@ function render(){
  let flip=a.face>0;
  if(attacking)flip=playerX>a.x;
  const skin=a.skin?k+a.skin:k;
+ if(level===1&&k==='thrower'){
+  const dir=a.throwing?.dir??(attacking?Math.sign(playerX-a.x):a.face);
+  const elapsed=a.throwing?time-a.throwing.start:0;
+  if(a.salute){
+   const frame=saluteFrame(time-a.salute.at);
+   character('patrol-salute',x,ground,size.red,a.salute.face>0,frame,true);
+   if(frame===3)drawPass(ctx,x,ground-size.red-6)
+  } else if(!attacking)character('patrol-walk',x,ground,size.red,dir>0,a.phase,true);
+  else character('patrol',x,ground,size.red,dir>0,patrolFrame(elapsed),true);
+  continue
+ }
  if(a.fall){
   const age=time-a.fall.at;
   const frame=Math.min(3,Math.floor(age/.19));
@@ -434,9 +525,9 @@ function render(){
   character('throw'+(a.skin||''),x,ground,size[k],a.throwing.dir>0,frame,true)
  }else character(skin,x,ground,size[k],flip,a.phase,!attacking)
  }
- for(const s of shots){ctx.save();ctx.translate(s.x-camera,ground-s.h);ctx.rotate(time*6);rect(-4,-5,9,16,'#633311');rect(-2,-12,4,8,'#84491f');rect(-2,-14,5,3,'#c5a356');rect(-4,1,9,6,'#f3d9a1');ctx.restore()}
+ for(const s of shots){ctx.save();ctx.translate(s.x-camera,ground-s.h);if(level===1){drawBaton(ctx,time*8*Math.sign(s.v));ctx.restore();continue}ctx.rotate(time*6);rect(-4,-5,9,16,'#633311');rect(-2,-12,4,8,'#84491f');rect(-2,-14,5,3,'#c5a356');rect(-4,1,9,6,'#f3d9a1');ctx.restore()}
  if(knockout){drawKnockout();return}
- const usingMala=malaDrawRemaining>0||auraRemaining>0||malaReturnRemaining>0;
+ const usingMala=auraRemaining>0||malaReturnRemaining>0;
  const pose=usingMala?'mala':action==='run'?(!onFloor?'jump':moving?'run':'idle'):action;
  const auraAge=auraDuration-auraRemaining;
  const rise=Math.min(1,auraAge/.45,auraRemaining/.5);
@@ -446,11 +537,12 @@ function render(){
   ctx.beginPath();ctx.ellipse(monkX,ground-1,18-lift*.22,2.5,0,0,Math.PI*2);
   ctx.fillStyle='rgba(25,18,30,'+(.34*rise)+')';ctx.fill()
  }
- if(state==='leaving'||auraRemaining>0||!inv||Math.floor(inv*12)%2===0){
+ if(level===2&&splash&&time-splash.at<stumbleDuration){
+  drawStumble(ctx,art,monkX,monkFeet,splash.dir,time-splash.at)
+ }else if(state==='leaving'||auraRemaining>0||!inv||Math.floor(inv*12)%2===0){
   if(usingMala){
    const stride=onFloor&&moving?2*(1-rise)*Math.abs(Math.sin(walkDistance/9)):0;
-   const elapsed=malaDrawRemaining>0 ? malaDrawDuration-malaDrawRemaining
-    : malaDrawDuration+auraDuration-auraRemaining+(malaReturnRemaining>0 ? malaReturnDuration-malaReturnRemaining : 0);
+   const elapsed=auraAge*(malaDrawDuration+auraDuration)/auraDuration+(malaReturnRemaining>0 ? malaReturnDuration-malaReturnRemaining : 0);
    const frame=Math.min(121,Math.floor(elapsed*20)), scale=size.mala/216;
    ctx.save();ctx.translate(Math.round(monkX),Math.round(monkFeet-stride));
    ctx.scale(facing*scale,scale);
@@ -470,7 +562,7 @@ function render(){
  drawFlyingGrains();
  let near=actors.find(a=>!a.hit&&Math.abs(a.x-playerX)<160&&cues[a.kind]);
  let glassWarning=shots.some(s=>!s.reflected&&Math.abs(s.x-playerX)<170&&(playerX-s.x)*s.v>0);
- let caption=noticeTime>0?notice:glassWarning?cues.glass:near?cues[near.kind]:'';
+ let caption=noticeTime>0?notice:glassWarning?(level===1?'Дубинка! Чаша Z':cues.glass):near?cues[near.kind]:'';
  if(caption){ctx.font='bold 16px system-ui';let w=ctx.measureText(caption).width;rect(width/2-w/2-12,42,w+24,29,'#251a32');ctx.fillStyle='#ffdb9d';ctx.textAlign='center';ctx.fillText(caption,width/2,62)}
  rect(0,0,width*playerX/endX,3,'#ffc980')
 }
@@ -483,7 +575,7 @@ function loadSprite(target,key,file){
   image.src='art/'+file+'.png';
  })
 }
-const walkKeys=['throw','throw1','throw2','fall','fall1','fall2','flip','run','red','red1','red2','red3','red4','thrower','thrower1','thrower2'];
+const walkKeys=['throw','throw1','throw2','fall','fall1','fall2','patrol','patrol-walk','patrol-salute','flip','run','red','red1','red2','red3','red4','thrower','thrower1','thrower2'];
 Promise.all([
  ...Object.entries(files).map(([key,file])=>loadSprite(art,key,file)),
  ...walkKeys.map(key=>loadSprite(cycles,key,key+'-cycle'))
@@ -501,3 +593,32 @@ document.addEventListener('fullscreenchange',()=>fullButton.textContent=document
 
 
 
+
+if(devMode){
+ const bar=document.createElement('div');
+ bar.setAttribute('role','group');
+ bar.setAttribute('aria-label','Режим разработчика');
+ bar.style.cssText='display:flex;align-items:center;gap:6px;flex-wrap:wrap';
+ bar.textContent='Тест уровней';
+ document.querySelector('main').prepend(bar);
+ for(const [index,name] of levels.entries()){
+  const button=document.createElement('button');
+  button.textContent=name;
+  button.onclick=()=>{
+   if(state==='loading')return;
+   audioStart();
+   wallet.order=null;wallet.stop=null;wallet.checkpoint=index;
+   wallet.claims=wallet.claims.filter(id=>!id.startsWith(index+'-'));
+   gear=null;wallet.gear=null;
+   begin(index);button.blur();
+  };
+  bar.append(button);
+ }
+ const toggle=document.createElement('button');
+ function showInvincibility(){
+  toggle.textContent='Неуязвимость: '+(devInvincible?'вкл':'выкл');
+  toggle.setAttribute('aria-pressed',String(devInvincible));
+ }
+ toggle.onclick=()=>{devInvincible=!devInvincible;showInvincibility();toggle.blur()};
+ showInvincibility();bar.append(toggle);
+}

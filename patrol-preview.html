@@ -1,0 +1,32 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Красная площадь — бросок дубинки</title>
+<style>body{margin:0;background:#191e29;color:#f3eee6;font:16px system-ui;min-height:100vh;display:grid;place-items:center}main{width:min(920px,95vw)}canvas{width:100%;image-rendering:pixelated;background:#303846}h1{font-size:20px}button{padding:.5em 1em}</style>
+<main><h1>Красная площадь · Отражение дубинки</h1><canvas width="540" height="230"></canvas><p><button>Пауза</button></p></main>
+<script src="patrol.js"></script><script>
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+const sheet=new Image(),back=new Image();sheet.src='art/patrol-cycle.png';back.src='art/red-square.png';
+const walk=new Image();walk.src='art/patrol-walk-cycle.png';
+const salute=new Image(),monk=new Image(),bowl=new Image();
+salute.src='art/patrol-salute-cycle.png';monk.src='art/monk-idle.png';bowl.src='art/monk-bowl-parry.png';
+let elapsed=0,previous=0,paused=false;
+const pause=document.querySelector('button');pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Продолжить':'Пауза'};
+function render(now){
+ if(!paused&&previous)elapsed+=(now-previous)/1000;
+ previous=now;const t=elapsed%7-2;
+ ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(back,0,0,540,230);
+ const x=309+Math.max(0,-t)*32;
+ const hit=2.15,contact=1.38;
+ const frame=t>=hit?saluteFrame(t-hit):t<0?Math.floor((t+2)*5)%4:patrolFrame(t);
+ ctx.drawImage(t>=hit?salute:t<0?walk:sheet,frame*192,0,192,192,x,62,160,160);
+ if(t>=hit&&frame===3)drawPass(ctx,x+80,55);
+ const pose=t>contact-.14&&t<contact+.34?bowl:monk;
+ const mw=169*pose.width/pose.height;ctx.drawImage(pose,66-mw/2,53,mw,169);
+  if(t>=.48&&t<hit){
+  const u=t<contact?(t-.48)/(contact-.48):(t-contact)/(hit-contact);
+  ctx.save();ctx.translate(t<contact?320-203*u:117+269*u,t<contact?105+32*u:137);
+  ctx.scale(1.35,1.35);drawBaton(ctx,(t-contact)*(t<contact?-8:8));ctx.restore()
+ }
+ requestAnimationFrame(render)
+}
+Promise.all([salute.decode(),monk.decode(),bowl.decode(),sheet.decode(),walk.decode(),back.decode()]).then(()=>requestAnimationFrame(render));
+</script></html>
