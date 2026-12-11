@@ -94,7 +94,7 @@ $('withdraw').onclick=withdrawRice;$('recover').onclick=withdrawRice;
 $('onward').onclick=()=>{
  if(state!=='shop')return;
  gear=wallet.order||null;wallet.order=null;wallet.stop=null;
- wallet.checkpoint=level+1;wallet.gear=gear;saveRice();begin(level+1)
+ wallet.checkpoint=level+1;wallet.gear=gear;saveRice();enterLevel(level+1)
 };
 let bowls=[],streetRiceTotal=0,catchStarted=-1;
 function placeRice(){
@@ -257,6 +257,14 @@ function audioStart(){
 function message(s,t=1){notice=s;noticeTime=t}
 function panel(s,h,p,b){state=s;$('recover').hidden=s!=='lost'||!wallet.bank;$('card').hidden=false;$('title').textContent=h;$('desc').textContent=p;$('go').textContent=b}
 let knockout=null; kissLayer.style.display='none';
+function enterLevel(n){
+ if(n!==1){begin(n);return}
+ state='story';
+ held.clear();
+ $('shop').hidden=true;
+ $('card').hidden=true;
+ playStoryIntro(()=>begin(n),null,petrovBeats,'На площадь');
+}
 function begin(n){
  if(knockout?.baggage)baggageKnockout.pause();
  knockout=null; kissLayer.style.display='none';
@@ -317,14 +325,14 @@ function pause(){held.clear();if(state==='play'){panel('pause','Пауза',leve
 function proceed(){
  audioStart();
  if(state==='pause')pause();
- else if(state==='next')begin(level+1);
+ else if(state==='next')enterLevel(level+1);
  else if(state==='lost')begin(level);
  else if(state==='intro'&&Number.isInteger(wallet.stop)){level=wallet.stop;openShop()}
  else if(state==='intro'||state==='win'){
   gear=wallet.gear||null;
   const startLevel=wallet.checkpoint||0;
   if(startLevel===0&&wallet.claims.length===0)playStoryIntro(()=>begin(0),()=>tone(92));
-  else begin(startLevel)
+  else enterLevel(startLevel)
  }
 }
 $('go').onclick=proceed;$('pause').onclick=pause;document.querySelectorAll('[data-act]').forEach(b=>b.onpointerdown=e=>{e.preventDefault();act(b.dataset.act)});
@@ -869,7 +877,7 @@ if(devMode){
    wallet.order=null;wallet.stop=null;wallet.checkpoint=index;
    wallet.claims=wallet.claims.filter(id=>!id.startsWith(index+'-'));
    gear=null;wallet.gear=null;
-   begin(index);button.blur();
+   enterLevel(index);button.blur();
   };
   bar.append(button);
  }
