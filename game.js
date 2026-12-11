@@ -314,7 +314,19 @@ function act(a){
  onFloor=false;return
 }if(a==='slide'&&!onFloor)return;if(a==='drink'){if(!water||hp===3){message(water?'Самообладание полное':'Бутылка пуста');return}const healed=Math.min(1,3-hp);water--;hp+=healed;hud();message(healed===1?'+1 сердце':'+½ сердца');tone(490)}action=a;remaining=durations[a]*(a==='slide'&&gear==='lining'?1.5:1)}
 function pause(){held.clear();if(state==='play'){panel('pause','Пауза',levels[level],'Продолжить')}else if(state==='pause'){state='play';$('card').hidden=true}}
-function proceed(){audioStart();if(state==='pause')pause();else if(state==='next')begin(level+1);else if(state==='lost')begin(level);else if(state==='intro'&&Number.isInteger(wallet.stop)){level=wallet.stop;openShop()}else if(state==='intro'||state==='win'){gear=wallet.gear||null;begin(wallet.checkpoint||0)}}
+function proceed(){
+ audioStart();
+ if(state==='pause')pause();
+ else if(state==='next')begin(level+1);
+ else if(state==='lost')begin(level);
+ else if(state==='intro'&&Number.isInteger(wallet.stop)){level=wallet.stop;openShop()}
+ else if(state==='intro'||state==='win'){
+  gear=wallet.gear||null;
+  const startLevel=wallet.checkpoint||0;
+  if(startLevel===0&&wallet.claims.length===0)playStoryIntro(()=>begin(0),()=>tone(92));
+  else begin(startLevel)
+ }
+}
 $('go').onclick=proceed;$('pause').onclick=pause;document.querySelectorAll('[data-act]').forEach(b=>b.onpointerdown=e=>{e.preventDefault();act(b.dataset.act)});
 malaButton.onclick=e=>{if(e.detail===0)act('mala')};
 window.addEventListener('keydown',e=>{let a={ArrowUp:'jump',Space:'jump',ArrowDown:'slide',KeyZ:'parry',KeyX:'drink',KeyC:'mala'}[e.code]||(/^[cс]$/i.test(e.key)?'mala':null);if(state==='shop'||e.defaultPrevented)return;if(a||['KeyP','Escape','Enter'].includes(e.code)){if(e.target.tagName==='BUTTON'&&e.code==='Enter')return;e.preventDefault();if(e.repeat)return;if(e.code==='Escape'||e.code==='KeyP')pause();else if(state!=='play'&&['Enter','Space'].includes(e.code))proceed();else if(a)act(a)}});

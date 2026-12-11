@@ -43,4 +43,28 @@ opening.querySelector('button').addEventListener('click', () => {
   opening.close();
   document.getElementById('go').focus();
 });
-</script><script src="luggage.js"></script><script src="patrol.js"></script><script src="game.js"></script></html>
+</script>
+<style>
+#storyIntro{width:min(920px,96vw,112dvh);max-width:none;max-height:92dvh;padding:0;border:1px solid #9a7652;border-radius:10px;background:#1f1725;color:#fff4db;overflow:auto}
+#storyIntro::backdrop{background:#100a17e8}
+#storyImage{position:relative;width:100%;aspect-ratio:16/9;background:#342b3b url('art/atisha-prologue.png') 0 0/200% 200% no-repeat}
+#storyImage.entrance{background-image:url('art/atisha-entrance.png');background-size:cover}
+#storyNotice{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-2deg);width:min(86%,455px);padding:clamp(8px,2vw,19px);border:1px solid #9c3e45;background:#dc8190;color:#361d25;box-shadow:0 6px 25px #000b;font:clamp(11px,2.1vw,17px)/1.2 Georgia,serif}
+#storyNotice b{display:block;letter-spacing:.045em;font-size:1.04em;margin:.3em 0 .45em}
+#storyNotice p{margin:.35em 0}
+#storyIntro footer{display:flex;justify-content:space-between;margin:0;padding:0 clamp(12px,3vw,26px) 12px}
+#storyCaption{min-height:3em;margin:0;padding:12px clamp(12px,3vw,26px);font-size:clamp(14px,2.6vw,19px)}
+</style>
+<dialog id="storyIntro" aria-label="Конверт под дверью">
+ <div id="storyImage">
+  <div id="storyNotice" hidden>
+   <small>Военный комиссариат района</small>
+   <b>МОБИЛИЗАЦИОННОЕ ПРЕДПИСАНИЕ</b>
+   <p>Выдано Кергилову Эмилю В. Должность по приписке — инструктор по боевым искусствам.</p>
+   <p>С объявлением мобилизации явиться на сборный пункт № 4 в течение 24 часов. При себе иметь паспорт и военный билет.</p>
+  </div>
+ </div>
+ <p id="storyCaption" aria-live="polite"></p>
+ <footer><button id="storySkip">Пропустить</button><button id="storyNext" autofocus>Дальше</button></footer>
+</dialog>
+<script src="luggage.js"></script><script src="patrol.js"></script><script src="intro.js"></script><script src="game.js"></script></html>
