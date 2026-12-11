@@ -8,11 +8,11 @@ const storyNext = document.getElementById('storyNext');
 const storySkip = document.getElementById('storySkip');
 
 const storyBeats = [
- {panel:0, caption:'Улица Бебеля. На подоконнике открытка из Бодх-Гаи: «Твоё место всё ещё свободно».'},
- {panel:1, caption:'Три удара в дверь. Почтальон молча просовывает конверт под дверь и уходит.'},
- {panel:1, caption:'Атиша перечитывает предписание. За дверью стихают шаги.', notice:true},
- {panel:2, caption:'Атиша убирает паспорт и чашу в сумку. Пора включать поресёнка Петю и бежать отсюда.'},
- {panel:3, caption:'Атиша выбегает из подъезда. Следующая остановка — Шереметьево. Дальше — Индия.'}
+ {panel:0, caption:'На улице Бебеля зажигают фонари. Атиша сидит у окна и медитирует. На обороте открытки с Кайласом — строка из «Дхаммапады»: «Вы должны сами сделать усилие, Татхагаты лишь указывают путь».'},
+ {panel:1, caption:'Три коротких стука. Из-под двери показывается угол конверта. Пока Атиша поднимается с ковра, почтальон уже спускается по лестнице.'},
+ {panel:1, caption:'Бумага дрожит у Атиши в руках. Он пробует медленно выдохнуть и вдруг прислушивается. Шаги за дверью уже стихли, а он всё ждёт нового стука.', notice:true},
+ {panel:2, caption:'Атиша быстро собирает вещи: паспорт и свою любимую чашу для подаяний. «Пора включать поресёнка Петю и бежать отсюда», — говорит он вполголоса.'},
+ {panel:3, caption:'Дверь подъезда захлопывается за спиной. До аэропорта ещё через всю Москву. Атиша поправляет сумку и пускается бегом.'}
 ];
 
 function playStoryIntro(onFinish, playKnock){
@@ -30,8 +30,8 @@ function playStoryIntro(onFinish, playKnock){
  function showBeat(){
   clearKnocks();
   const {panel,caption,notice}=storyBeats[step];
-  storyImage.classList.toggle('entrance',panel===3);
-  storyImage.style.backgroundPosition=`${panel%2*100}% ${Math.floor(panel/2)*100}%`;
+  const scene=['meditation','envelope','packing','entrance'][panel];
+  storyImage.style.backgroundImage=`url("art/atisha-${scene}.png")`;
   storyCaption.textContent=caption;
   storyNotice.hidden=!notice;
   storyNext.textContent=step===storyBeats.length-1?'На улицу':'Дальше';
