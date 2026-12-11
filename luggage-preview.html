@@ -12,6 +12,7 @@ function frame(now){
  c.imageSmoothingEnabled=false;c.drawImage(art.terminal,0,0,640,300);
  moveBags(belt,t);drawBelt(c,belt.left,298,belt,t);
  for(const bag of belt.group)drawSuitcase(c,art.bags,bag.x,250,bag.w,bag.variant,bag.variant===1?age:Infinity);
+ drawBeltCovers(c,belt,0,298);
  const u=Math.max(0,Math.min(1,(t-.6)/.92));
  const feet=250-100*4*u*(1-u);
  if(age>=0&&age<stumbleDuration)drawStumble(c,art,x,feet,1,age);

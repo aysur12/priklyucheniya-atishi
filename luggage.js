@@ -27,14 +27,24 @@ function drawStumble(c,art,x,y,dir,age){
  c.strokeText('Ауч!',x,labelY);c.fillText('Ауч!',x,labelY);c.restore()
 }
 const beltHeight=48;
+const beltCoverWidth=62,beltCoverHeight=beltHeight+47;
+function beltSurfaces(b){
+ const start=b.left+beltCoverInset,end=b.right-beltCoverInset;
+ return [
+  {left:start-beltCoverWidth,right:start,height:beltCoverHeight,speed:0},
+  {left:start,right:end,height:beltHeight,speed:b.speed},
+  {left:end,right:end+beltCoverWidth,height:beltCoverHeight,speed:0}
+ ]
+}
 function terminalBelt(group,index=0){
  const left=group[0].x-115;
  const track=group.length*(group[0].w+suitcaseGap);
  const stage=Math.min(index,4);
  return {left,right:left+track+90,track,group,speed:-(54+stage*11),stage}
 }
+const beltCoverInset=30;
 function moveBags(belt,t){
- const start=belt.left+30,end=belt.right-30;
+ const start=belt.left+beltCoverInset,end=belt.right-beltCoverInset;
  for(const bag of belt.group){
   const cycle=end-start+bag.w;
   // A case fully leaves the belt before it reappears at the feed end.
@@ -75,5 +85,63 @@ function drawBelt(c,x,y,b,t){
   c.fillStyle='#efac47';c.fillRect(at,23,23,11);
   c.fillStyle='#38404a';c.beginPath();c.moveTo(at+3,28);c.lineTo(at+9,24);c.lineTo(at+9,27);c.lineTo(at+19,27);c.lineTo(at+19,30);c.lineTo(at+9,30);c.lineTo(at+9,33);c.fill()
  }
+ c.restore()
+}
+function drawBeltCovers(c,b,camera,ground){
+ const width=beltCoverWidth,height=beltCoverHeight;
+ for(const edge of [b.left+beltCoverInset-width,b.right-beltCoverInset]){
+  const x=Math.round(edge-camera);
+  if(x+width<0||x>c.canvas.width)continue;
+  c.save();c.translate(x,ground-height);
+  // A single flat side panel; its inner edge is also the luggage clipping plane.
+  c.fillStyle='#192532';c.fillRect(0,0,width,height);
+  const metal=c.createLinearGradient(0,1,0,height);
+  metal.addColorStop(0,'#a2b3bf');metal.addColorStop(.12,'#74889a');
+  metal.addColorStop(.68,'#52687c');metal.addColorStop(1,'#405465');
+  c.fillStyle=metal;c.fillRect(2,2,width-4,height-6);
+  c.fillStyle='#304250';c.fillRect(2,height-7,width-4,3);
+  c.fillStyle='#c2cdd2';c.fillRect(2,1,width-4,2);
+  c.fillStyle='#314352';c.fillRect(3,27,width-6,9);
+  c.fillStyle='#dc9841';c.fillRect(3,28,width-6,6);
+  for(let n=0;n<4;n++){
+   c.fillStyle='#394d60';c.fillRect(10+n*6,10,3,9);
+   c.fillStyle='#98a8af';c.fillRect(10+n*6,19,3,1)
+  }
+  c.fillStyle='#304250';c.fillRect(43,10,11,6);
+  c.fillStyle='#a5cdb1';c.fillRect(45,12,7,2);
+  for(const u of [4,width-6])for(const v of [4,height-11]){
+   c.fillStyle='#37485a';c.fillRect(u,v,2,2);c.fillStyle='#c5cfd4';c.fillRect(u,v,1,1)
+  }
+  c.restore()
+ }
+}
+
+function baggageFall(belt,x,altitude){
+ const edge=belt.left+beltCoverInset;
+ const landing=Math.max(edge+58,Math.min(x,belt.right-beltCoverInset-59));
+ const travel=(landing-edge-58)/245;
+ return {belt,edge,landing,x,altitude,arrival:.52+travel}
+}
+const baggageGripDuration=.52;
+function baggagePosition(fall,t){
+ if(t<.52)return fall.x+(fall.landing-fall.x)*t/.52;
+ if(t<fall.arrival)return fall.landing-245*(t-.52);
+ const pull=Math.max(0,(t-fall.arrival-baggageGripDuration)/.49);
+ return fall.edge+58-132*pull*pull
+}
+function drawBaggageFall(c,sheet,fall,t,camera,ground){
+ const wait=t-fall.arrival;
+ if(wait>=1.01)return;
+ const x=baggagePosition(fall,t)-camera;
+ const struggling=wait>=0&&wait<baggageGripDuration;
+ let frame=t<.18?0:t<.42?1:t<.66?2:3;
+ if(struggling)frame=Math.floor(wait*10)%2===0?2:3;
+ const lift=Math.max(0,fall.altitude-beltHeight)*Math.max(0,1-t/.42);
+ const bounce=t>.42&&t<.62?6*Math.sin((t-.42)*Math.PI/.20):0;
+ const baseline=[.98,.87,.735,.71][frame];
+ const size=134;
+ c.save();
+ c.beginPath();c.rect(fall.edge-camera,0,fall.belt.right-beltCoverInset-fall.edge,ground);c.clip();
+ c.drawImage(sheet,frame*192,0,192,192,x-size/2,ground-beltHeight-lift-bounce-size*baseline,size,size);
  c.restore()
 }

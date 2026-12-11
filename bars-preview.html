@@ -1,0 +1,24 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Красная площадь · За решёткой</title>
+<style>body{margin:0;display:grid;place-items:center;min-height:100vh;background:#17232e;color:#fff;font:16px system-ui}main{width:min(940px,96vw)}canvas{width:100%;image-rendering:pixelated}button{padding:.6em 1em;margin:.6em .5em 0 0}</style>
+<main><h1>Красная площадь · За решёткой</h1><canvas width="640" height="300"></canvas><button id="pause">Пауза</button><button id="again">Сначала</button></main>
+<script src="patrol.js"></script><script>
+const c=document.querySelector('canvas').getContext('2d'),art={};
+let elapsed=0,previous=0,paused=false;
+const pause=document.getElementById('pause');
+pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Продолжить':'Пауза'};
+document.getElementById('again').onclick=()=>{elapsed=0;if(paused)pause.click()};
+function frame(now){
+ if(!paused&&previous)elapsed+=Math.min(.05,(now-previous)/1000);
+ previous=now;
+ const t=elapsed%(1.38+barsDuration),age=t-1.38;
+ c.imageSmoothingEnabled=false;c.drawImage(art.bg,-110,0,900,300);
+ c.drawImage(art.patrol,patrolFrame(t)*192,0,192,192,405,119,160,160);
+ if(t>=.48&&age<0){
+  const u=(t-.48)/.90;
+  c.save();c.translate(418-241*u,167+29*u);c.scale(1.35,1.35);drawBaton(c,-t*8);c.restore()
+ }
+ drawMonkBars(c,art.bars,165,276,162,age,art.idle,1);
+ requestAnimationFrame(frame)
+}
+Promise.all(Object.entries({idle:'monk-idle',patrol:'patrol-cycle',bg:'red-square',bars:'monk-bars-cycle'}).map(async([key,file])=>{const img=new Image();img.src='art/'+file+'.png';await img.decode();art[key]=img})).then(()=>requestAnimationFrame(frame))
+</script></html>

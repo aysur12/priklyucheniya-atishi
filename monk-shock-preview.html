@@ -1,0 +1,21 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Охрана Шереметьево</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#18202a;color:#fff;font:16px system-ui}main{width:min(920px,94vw)}canvas{width:100%;image-rendering:pixelated}button{padding:.5em 1em}</style><main><h1>Последнее сердце · Шереметьево</h1><canvas width="640" height="250"></canvas><p><button>Пауза</button></p></main><script src="patrol.js"></script><script>
+const c=document.querySelector('canvas').getContext('2d'),imgs={};
+let elapsed=0,previous=0,paused=false;
+document.querySelector('button').onclick=e=>{paused=!paused;e.target.textContent=paused?'Продолжить':'Пауза'};
+function frame(now){
+ if(!paused&&previous)elapsed+=Math.min(.05,(now-previous)/1000);
+ previous=now;const t=elapsed%5.3,age=t-1.6,x=440-Math.min(t,1.6)*46;
+ c.imageSmoothingEnabled=false;c.drawImage(imgs.bg,0,0,640,250);
+ const f=age<0?Math.floor(t*5)%4:age>.95?0:patrolFrame(age);
+ const contact=1.13,monkX=190;
+ if(age>=contact)drawMonkShock(c,imgs.shock,monkX,227,155,1,age-contact);
+ else{const mw=155*imgs.monk.width/imgs.monk.height;c.drawImage(imgs.monk,monkX-mw/2,72,mw,155)}
+ c.drawImage(age<0?imgs.walk:imgs.fire,f*192,0,192,192,x-80,67,160,160);
+ if(age>=.48&&age<contact){
+  const u=(age-.48)/(contact-.48);
+  c.save();c.translate(x-66+(monkX-x+66)*u,113+33*u);drawShock(c,-1,elapsed);c.restore()
+ }
+ requestAnimationFrame(frame)
+}
+Promise.all(Object.entries({bg:'sheremetyevo',walk:'guard-walk-cycle',fire:'guard-fire-cycle',shock:'monk-shock-cycle',monk:'monk-idle'}).map(async([k,v])=>{const img=new Image();img.src='art/'+v+'.png';await img.decode();imgs[k]=img})).then(()=>requestAnimationFrame(frame))
+</script></html>

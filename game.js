@@ -98,14 +98,24 @@ $('onward').onclick=()=>{
 };
 let bowls=[],streetRiceTotal=0,catchStarted=-1;
 function placeRice(){
- const layout=[[175,42],[219,42],[263,42]];
+ const layout=level===2?[[120,42],[160,42],[200,42]]:[[175,42],[219,42],[263,42]];
  actors.forEach((a,i)=>{
   const pattern=a.kind==='red'?[[-160,92],[-112,171],[-64,201],[-16,166]]:[[65,44],[105,44]];
   for(const [dx,h] of pattern)layout.push([a.home+dx,h]);
   if(i===actors.length-1)layout.push([a.home+160,248]);
  });
  streetRiceTotal=layout.length;
- return layout.map(([x,h],i)=>({x,h,id:level+'-'+i})).filter(b=>!wallet.claims.includes(b.id))
+ return layout.map(([x,h],i)=>{
+  for(const belt of belts){
+   const left=belt.left+beltCoverInset-beltCoverWidth;
+   const right=belt.right-beltCoverInset+beltCoverWidth;
+   if(x+20<left||x-20>right)continue;
+   x=x<(left+right)/2?left-28:right+28;
+   h=42;
+   break
+  }
+  return {x,h,id:level+'-'+i}
+ }).filter(b=>!wallet.claims.includes(b.id))
 }
 function collectRice(){
  const reach=action==='slide'?48:onFloor?96:81;
@@ -150,13 +160,13 @@ function scenery(){
 function sprite(name,x,bottom,h){let im=art[name];if(!im)return;const w=h*im.width/im.height;ctx.drawImage(im,Math.round(x-w/2),Math.round(bottom-h),Math.round(w),Math.round(h))}
 const bottleParry = new Audio('audio/hitting-a-metal-object.wav');
 bottleParry.preload = 'auto';
-const bottleHit = new Audio('audio/swallowing-drinking-water-baby.wav');
+const bottleHit = new Audio('audio/swallow-gulp.mp3');
 bottleHit.preload = 'auto';
 const bottleKnockout = new Audio('audio/1539023074_mario-smert.mp3');
 bottleKnockout.preload = 'auto';
 const embraceHit = new Audio('audio/female-relaxed-moaning-exhalation.wav');
 embraceHit.preload = 'auto';
-const embraceKnockout = new Audio('audio/a-sigh-of-male-pleasure.wav');
+const embraceKnockout = new Audio('audio/careless-whisper-short.mp3');
 embraceKnockout.preload = 'auto';
 const ricePickup = new Audio('audio/eating-robot.wav');
 ricePickup.preload = 'auto';
@@ -164,12 +174,91 @@ function playRicePickup(){
   ricePickup.currentTime = 0;
   ricePickup.play().catch(()=>{});
 }
-function tone(freq){try{if(!sound)return;let o=sound.createOscillator(),v=sound.createGain();o.connect(v);v.connect(sound.destination);o.frequency.value=freq;v.gain.setValueAtTime(.055,sound.currentTime);v.gain.exponentialRampToValueAtTime(.001,sound.currentTime+.26);o.start();o.stop(sound.currentTime+.27)}catch{}}
-let sound;function audioStart(){try{sound??=new AudioContext();if(sound.state==='suspended')sound.resume().catch(()=>{})}catch{}}
+const shockHit = new Audio('audio/electric-shock-sound.wav');
+shockHit.preload = 'auto';
+const shockHitGain=.5;
+const shockKnockout = new Audio('audio/zavershenie--pikselnaya-klassika.wav');
+shockKnockout.preload = 'auto';
+const puddlePlunge = new Audio('audio/puddle-plunge.mp3');
+puddlePlunge.preload = 'auto';
+const fatalBaton = new Audio('audio/vladimirskii-tsentral-3.5s.mp3');
+fatalBaton.preload = 'auto';
+const fatalBatonGain=.49;
+const batonHit = new Audio('audio/fighting-painful-strike.wav');
+batonHit.preload = 'auto';
+const baggageKnockout = new Audio('audio/73750_1015240.mp3');
+baggageKnockout.preload = 'auto';
+const baggageHit = new Audio('audio/uoh.mp3');
+baggageHit.preload = 'auto';
+const effects=[shockHit,shockKnockout,puddlePlunge,fatalBaton,batonHit,bottleParry,bottleHit,bottleKnockout,embraceHit,embraceKnockout,ricePickup,baggageKnockout,baggageHit];
+const effectGains=new Map([[shockHit,shockHitGain],[shockKnockout,.7],[fatalBaton,fatalBatonGain],[batonHit,.64],[embraceKnockout,.5],[bottleHit,.5],[bottleKnockout,.4]]);
+const soundRange=$('soundRange'),soundPanel=$('soundPanel'),soundButton=$('soundButton');
+const volumeKey='atisha-volume';
+let sound,masterGain;
+try{
+ const savedVolume=localStorage.getItem(volumeKey);
+ if(savedVolume!==null&&Number.isFinite(Number(savedVolume)))soundRange.value=savedVolume;
+}catch{}
+function applyVolume(){
+ const volume=Number(soundRange.value)/100;
+ for(const effect of effects){
+  effect.volume=volume*(effectGains.get(effect)??1);
+  effect.muted=volume===0;
+ }
+ if(masterGain)masterGain.gain.value=volume;
+ $('soundValue').textContent=soundRange.value+'%';
+ soundButton.textContent=volume===0?'🔇':volume<.5?'🔉':'🔊';
+ soundButton.setAttribute('aria-label','Громкость звука '+soundRange.value+'%');
+}
+function setVolumePanel(open){
+ soundPanel.hidden=!open;
+ soundButton.setAttribute('aria-expanded',String(open));
+ if(open)soundRange.focus();
+}
+soundButton.onclick=()=>setVolumePanel(soundPanel.hidden);
+soundRange.oninput=()=>{
+ applyVolume();
+ try{localStorage.setItem(volumeKey,soundRange.value)}catch{}
+};
+$('soundControl').addEventListener('keydown',event=>{
+ event.stopPropagation();
+ if(event.key==='Escape'){
+  setVolumePanel(false);
+  soundButton.focus()
+ }
+});
+document.addEventListener('pointerdown',event=>{
+ if(!soundPanel.hidden&&!$('soundControl').contains(event.target))setVolumePanel(false)
+});
+$('soundControl').addEventListener('focusout',event=>{
+ if(!$('soundControl').contains(event.relatedTarget))setVolumePanel(false)
+});
+applyVolume();
+function tone(freq){
+ if(!masterGain)return;
+ const oscillator=sound.createOscillator(),gain=sound.createGain();
+ oscillator.connect(gain);gain.connect(masterGain);
+ oscillator.frequency.value=freq;
+ gain.gain.setValueAtTime(.055,sound.currentTime);
+ gain.gain.exponentialRampToValueAtTime(.001,sound.currentTime+.26);
+ oscillator.start();oscillator.stop(sound.currentTime+.27)
+}
+function audioStart(){
+ try{
+  if(!sound){
+   sound=new AudioContext();
+   masterGain=sound.createGain();
+   masterGain.gain.value=Number(soundRange.value)/100;
+   masterGain.connect(sound.destination)
+  }
+  if(sound.state==='suspended')sound.resume().catch(()=>{})
+ }catch{}
+}
 function message(s,t=1){notice=s;noticeTime=t}
 function panel(s,h,p,b){state=s;$('recover').hidden=s!=='lost'||!wallet.bank;$('card').hidden=false;$('title').textContent=h;$('desc').textContent=p;$('go').textContent=b}
 let knockout=null; kissLayer.style.display='none';
 function begin(n){
+ if(knockout?.baggage)baggageKnockout.pause();
  knockout=null; kissLayer.style.display='none';
  $('shop').hidden=true;malaReady=gear==='mala';malaReturnRemaining=0;auraRemaining=0;refreshGear();
  level=n;time=0;hp=3;water=gear==='water'?3:2;inv=0;remaining=0;action='run';
@@ -195,6 +284,7 @@ function begin(n){
   for(let i=0;i<puddles.length;i+=3)belts.push(terminalBelt(puddles.slice(i,i+3),i/3));
   endX=finalGroup[2].x+finalGroup[2].w+220;
  }
+ surfaces=belts.flatMap(beltSurfaces);
  bowls=placeRice();
  wetUntil=0;splash=null;
  state='play';$('card').hidden=true;$('location').textContent=levels[n];message(malaReady?'Чётки: C / С включает защиту на 4 секунды':'← →  Ходьба     ↑  Прыжок',3);hud()
@@ -239,12 +329,39 @@ for(const button of document.querySelectorAll('[data-dir]')){
  button.onlostpointercapture=e=>held.delete(e.pointerId);
 }
 function finishDefeat(){
+ if(knockout?.baggage){
+  panel('lost','Багаж принят!','Атиша отправился в багажное отделение.','Попробовать ещё');
+  return
+ }
+ if(knockout?.bars){
+  panel('lost','За решёткой','Атиша опускает голову.','Попробовать ещё');
+  return
+ }
+ if(knockout?.puddle){
+  panel('lost','Бульк!','Лужа оказалась глубже, чем казалось.','Попробовать ещё')
+  return
+ }
  panel('lost','Минуту тишины…','Монах поправляет очки и собирается с духом.','Попробовать ещё')
+}
+function startBaggageKnockout(belt){
+ knockout={elapsed:0,baggage:baggageFall(belt,playerX,altitude)};
+ state='knockout';
+ baggageKnockout.currentTime=0;
+ baggageKnockout.play().catch(()=>{});
 }
 function hurt(attacker,shot,damage=1){
  if(devInvincible||hp<=0||(damage===1&&(inv||auraRemaining>0)))return;
  hp=Math.max(0,hp-damage);inv=1.35;
- if(shot){
+ const fatalPuddle=hp===0&&level<2&&damage===.5&&splash?.contact;
+ if(shot&&level===2){
+  const clip=hp===0?shockKnockout:shockHit;
+  clip.currentTime=0;
+  clip.play().catch(()=>{});
+ }else if(shot&&level===1){
+  const clip=hp===0?fatalBaton:batonHit;
+  clip.currentTime=0;
+  clip.play().catch(()=>{});
+ }else if(shot){
   const clip=hp===0?bottleKnockout:bottleHit;
   clip.currentTime=0;
   clip.play().catch(()=>{});
@@ -252,22 +369,65 @@ function hurt(attacker,shot,damage=1){
   const clip=hp===0?embraceKnockout:embraceHit;
   clip.currentTime=0;
   clip.play().catch(()=>{});
- }else tone(145);
+ }else if(level===2&&damage===.5&&splash?.contact){
+  if(hp>0){
+   baggageHit.currentTime=0;
+   baggageHit.play().catch(()=>{});
+  }
+ }else if(!fatalPuddle)tone(145);
  message(damage===0.5?(level===2?'Споткнулся! −½ сердца':'Лужа! −½ сердца'):'−1 самообладание');hud();
  if(hp>0)return;
  wallet.balance=0;wallet.claims=[];saveRice();hud();held.clear();
- if(attacker?.kind==='red'){
+ if(level===2&&damage===.5&&splash?.contact){
+  const belt=belts.find(b=>b.group.includes(splash.contact));
+  startBaggageKnockout(belt)
+ }else if(fatalPuddle){
+  knockout={elapsed:0,facing,puddle:fatalPuddle};
+  state='knockout'
+ }else if(attacker?.kind==='red'){
   knockout={elapsed:0, facing:Math.sign(attacker.x-playerX)||-attacker.face, guest:attacker};
   state='knockout'
+ }else if(shot&&level===1){
+  knockout={elapsed:0,bars:true};state='knockout'
+ }else if(shot&&level===2){
+  knockout={elapsed:0,facing,shock:true,floor:surfaceAt(playerX)?.height??0};state='knockout'
  }else if(shot){
   knockout={elapsed:0,facing:-Math.sign(shot.v)||facing,bottle:true};
   state='knockout'
  }else finishDefeat()
 }
 function updateKnockout(dt){
+ if(knockout.baggage){
+  const fall=knockout.baggage;
+  knockout.elapsed+=dt;
+  const t=knockout.elapsed;
+  time+=dt*(t<.52?1:245/Math.abs(fall.belt.speed));
+  for(const b of belts)moveBags(b,time);
+  const target=Math.max(0,baggagePosition(fall,Math.min(t,fall.arrival))-width*.42);
+  camera+=(target-camera)*(1-Math.exp(-9*dt));
+  if(t>fall.arrival+1.6)finishDefeat();
+  return
+ }
+ if(knockout.bars){
+  altitude=Math.max(0,altitude-420*dt);
+  if(!altitude)knockout.elapsed+=dt;
+  if(knockout.elapsed>=barsDuration)finishDefeat();
+  return
+ }
+ const previous=knockout.elapsed;
  knockout.elapsed+=dt;
- if(altitude>0){vertical-=gravity*dt;altitude=Math.max(0,altitude+vertical*dt)}
- if(knockout.elapsed>=(knockout.bottle?4.4:3.05))finishDefeat()
+ if(knockout.puddle){
+  if(previous<plungeSplashTime&&knockout.elapsed>=plungeSplashTime){
+   puddlePlunge.currentTime=0;
+   puddlePlunge.play().catch(()=>{});
+  }
+  if(knockout.elapsed>=plungeTime+1.5)finishDefeat();
+  return
+ }
+ if(knockout.shock&&previous<monkShockImpact&&knockout.elapsed>=monkShockImpact)tone(74);
+ const floor=knockout.floor||0;
+ if(altitude>floor){vertical-=gravity*dt;altitude=Math.max(floor,altitude+vertical*dt)}
+ if(knockout.elapsed>=(knockout.shock?monkShockDuration:knockout.bottle?4.4:3.05))finishDefeat()
 }
 const kissTorsoPoses=[[1,0,199,17],[0.99997,-0.00787,197.23047,17.07776],[0.99963,-0.02704,192.9288,17.32529],[0.99871,-0.05085,187.60453,17.74751],[0.99736,-0.07265,182.74957,18.24569],[0.99631,-0.0858,179.82879,18.59809],[0.99625,-0.08647,179.67875,18.61728],[0.99657,-0.08277,180.50106,18.51345],[0.99704,-0.07682,181.82131,18.35337],[0.99756,-0.06976,183.39249,18.17346],[0.99803,-0.06269,184.96626,18.00474],[0.99839,-0.05673,186.2927,17.87141],[0.99859,-0.05302,187.12073,17.79229],[0.99861,-0.0527,187.19151,17.78567],[0.99841,-0.05638,186.37275,17.86362],[0.99803,-0.06281,184.93909,18.00755],[0.99751,-0.07055,183.21649,18.19304],[0.99694,-0.07814,181.52927,18.38808],[0.99646,-0.08412,180.19955,18.55115],[0.9962,-0.08706,179.54777,18.63411],[0.9959,-0.09046,178.87332,17.43716],[0.99459,-0.10389,176.20844,16.27336],[0.99183,-0.12759,171.48725,15.6275],[0.98688,-0.16147,164.72988,15.75789],[0.97869,-0.20533,155.98925,16.90567],[0.96593,-0.25882,145.36276,19.35034],[0.94696,-0.32137,133.00686,23.42326],[0.91992,-0.39211,119.15398,29.50199],[0.88278,-0.46978,104.13073,38.00299],[0.83341,-0.55265,88.37606,49.37159],[0.7697,-0.63841,72.45734,64.06766],[0.68973,-0.72407,57.08196,82.5453],[0.59196,-0.80597,43.1012,105.24233],[0.47545,-0.87974,31.50273,133.21164],[0.34017,-0.94037,23.3878,166.95989],[0.18722,-0.98232,19.92899,205.26306],[0.0192,-0.99982,22.30512,237.45475],[-0.07879,-0.99689,26.53568,249.83961],[-0.05925,-0.99824,25.52815,246.68401],[-0.04416,-0.99902,24.80929,243.96282],[-0.03596,-0.99935,24.43995,242.48334],[-0.03596,-0.99935,24.43995,242.48334],[-0.04416,-0.99902,24.80929,243.96282],[-0.05925,-0.99824,25.52815,246.68401],[-0.07879,-0.99689,26.53568,249.83961],[-0.08716,-0.99619,26.9938,251.09787],[-0.08716,-0.99619,26.9938,251.09787],[-0.08716,-0.99619,26.9938,251.09787],[-0.08716,-0.99619,26.9938,251.09787],[-0.08716,-0.99619,26.9938,251.09787],[-0.08716,-0.99619,26.9938,251.09787],[-0.08716,-0.99619,26.9938,251.09787],[-0.08716,-0.99619,26.9938,251.09787],[-0.08716,-0.99619,26.9938,251.09787],[-0.08716,-0.99619,26.9938,251.09787],[-0.08716,-0.99619,26.9938,251.09787],[-0.08716,-0.99619,26.9938,251.09787]];
 function drawBottleKnockout(){
@@ -287,7 +447,81 @@ function drawBottleKnockout(){
   ctx.strokeText(text,labelX,labelY);ctx.fillText(text,labelX,labelY);ctx.restore()
  }
 }
+const plungeTime=.25;
+const plungeSplashTime=.055;
+function drawPlungeSplash(x,t){
+ const age=t-plungeSplashTime;
+ if(age<0||age>.72)return;
+ ctx.save();
+ ctx.translate(x,ground);
+ for(const side of [-1,1]){
+  ctx.save();ctx.scale(side,1);
+  const crest=Math.max(0,Math.sin(Math.PI*Math.min(1,age/.35)));
+  if(crest>0){
+   ctx.beginPath();ctx.moveTo(2,0);
+   ctx.quadraticCurveTo(16,-9,20,-42*crest);
+   ctx.lineTo(24,-19*crest);ctx.lineTo(38,-32*crest);
+   ctx.quadraticCurveTo(29,-12*crest,42,1);
+   ctx.fillStyle='#459dc9';ctx.fill();
+   ctx.strokeStyle='#c9f4ff';ctx.lineWidth=2;ctx.stroke()
+  }
+  for(let i=0;i<11;i++){
+   const dt=age-(i%4)*.025;
+   const dy=dt*(490*dt-195-(i*37+side*9)%140);
+   if(dt<=0||dy>=0)continue;
+   ctx.beginPath();
+   ctx.ellipse(6+dt*(54+i*10),dy,1.5+i%2,3+i%3,.4,0,Math.PI*2);
+   ctx.fillStyle=i%2?'#bcecff':'#4697cc';ctx.fill();
+   ctx.strokeStyle='#255d80';ctx.lineWidth=.8;ctx.stroke()
+  }
+  ctx.restore()
+ }
+ ctx.restore()
+}
+function drawSinkingMonk(){
+ const {elapsed:t,puddle,facing:dir}=knockout;
+ const center=puddle.x+puddle.w/2-camera;
+ const drift=Math.min(1,t/plungeTime);
+ const x=center+(playerX-camera-center)*(1-drift)**2;
+ ctx.save();
+ if(t<plungeTime){
+  // Clip at the waterline so the robe, shoulders and head disappear in turn.
+  const progress=t/plungeTime;
+  const depth=size.idle*progress*(.7+.3*progress);
+  ctx.save();
+  ctx.beginPath();ctx.rect(0,0,width,ground+1);ctx.clip();
+  character('idle',x,ground+depth,size.idle,dir<0,0,false);
+  ctx.restore();
+  ctx.beginPath();
+  ctx.ellipse(x,ground+1,Math.min(20,4+40*t),2.5,0,0,Math.PI);
+  ctx.strokeStyle='#c2edff';ctx.lineWidth=1.5;ctx.stroke()
+ }else{
+  for(let i=0;i<3;i++){
+   const age=(t-plungeTime-i*.21)/1.07;
+   if(age<0||age>=1)continue;
+   const radius=3+(puddle.w*.43-3)*age;
+   ctx.globalAlpha=1-age*age;
+   ctx.beginPath();ctx.ellipse(center,ground+.5,radius,1+age*5,0,0,2*Math.PI);
+   ctx.lineWidth=2.3;ctx.strokeStyle='#286384';ctx.stroke();
+   ctx.lineWidth=1.1;ctx.strokeStyle='#def8ff';ctx.stroke()
+  }
+ }
+ drawPlungeSplash(center,t);
+ ctx.restore()
+}
 function drawKnockout(){
+ if(knockout.baggage){
+  drawBaggageFall(ctx,cycles['monk-baggage'],knockout.baggage,knockout.elapsed,camera,ground);
+  return
+ }
+ if(knockout.bars){
+  drawMonkBars(ctx,cycles['monk-bars'],playerX-camera,ground-altitude,size.idle,knockout.elapsed,art.idle,facing);
+  return
+ }
+ if(knockout.puddle){drawSinkingMonk();return}
+ if(knockout.shock){
+  drawMonkShock(ctx,cycles['monk-shock'],playerX-camera,ground-altitude,size.idle,knockout.facing,knockout.elapsed);return
+ }
  if(knockout.bottle){drawBottleKnockout();return}
  const frame=Math.min(56,Math.floor(knockout.elapsed*30));
  ctx.save();
@@ -323,7 +557,10 @@ function updateMala(dt){
   if(before!==Math.ceil(auraRemaining))refreshGear()
  }
 }
-let belts=[],puddles=[],wetUntil=0,splash=null;
+let belts=[],surfaces=[],puddles=[],wetUntil=0,splash=null;
+function surfaceAt(x){
+ return surfaces.find(p=>x>=p.left&&x<p.right)
+}
 function drawPuddles(){
  for(const b of belts)if(b.right>camera&&b.left<camera+width)drawBelt(ctx,b.left-camera,ground,b,time);
  for(const p of puddles){
@@ -357,7 +594,9 @@ function drawPuddles(){
   }
   ctx.restore();
  }
- if(level===2||!splash)return;
+ if(level===2){for(const b of belts)drawBeltCovers(ctx,b,camera,ground);return}
+ if(!splash)return;
+ if(knockout?.puddle)return;
  const t=time-splash.at;
  if(t>.42)return;
  for(let i=0;i<10;i++){
@@ -371,15 +610,15 @@ function update(dt){
  const sliding=action==='slide';
  const dir=sliding?facing:direction();if(dir)facing=dir;
  for(const b of belts)moveBags(b,time);
- const riding=onFloor&&altitude===beltHeight&&belts.find(b=>playerX>=b.left&&playerX<=b.right);
+ const riding=onFloor&&surfaceAt(playerX);
  const prevX=playerX;
  playerX=Math.max(0,Math.min(endX,playerX+(riding?riding.speed*dt:0)+dir*(sliding?speed*1.35:speed)*(time<wetUntil?.65:1)*dt));
- const platform=belts.find(b=>playerX>=b.left&&playerX<=b.right);
- let floor=0;
- if(platform){
-  if(altitude>=beltHeight)floor=beltHeight;
-  else playerX=prevX<platform.left?platform.left-.01:platform.right+.01;
+ let platform=surfaceAt(playerX);
+ if(platform&&altitude<platform.height){
+  playerX=prevX<platform.left?platform.left-.01:platform.right+.01;
+  platform=surfaceAt(playerX);
  }
+ const floor=platform?.height??0;
  moving=!!dir&&playerX!==prevX;walkDistance+=Math.abs(playerX-prevX);
  camera=Math.max(0,Math.min(endX-width*.76,playerX-width*.35));
  altitude+=vertical*dt-gravity*dt*dt/2;vertical-=gravity*dt;
@@ -419,7 +658,7 @@ function update(dt){
    const t=a.throwing,age=time-t.start;
    if(age>=.48&&!t.released){
     t.released=true;
-    shots.push({owner:a,x:a.x+t.dir*(level===1?size.red*.43:releaseReach),startH:level===1?size.red*.73:releaseHeight,h:level===1?size.red*.73:releaseHeight,age:0,v:t.dir*215,life:2.4})
+    shots.push({owner:a,x:a.x+t.dir*(level>=1?size.red*.43:releaseReach),startH:level>=1?size.red*.73:releaseHeight,h:level>=1?size.red*.73:releaseHeight,age:0,v:t.dir*215,life:2.4})
    }
    if(age>=.95)a.throwing=null
   }
@@ -438,7 +677,7 @@ function update(dt){
     if(level===1){
      s.owner.salute??={at:time,face:Math.sign(playerX-s.owner.x)||-1};s.owner.throwing=null;
     }else if(!s.owner.fall){
-     s.owner.fall={at:time,dir:Math.sign(dx)||Math.sign(s.v),impact:s.x};
+     s.owner.fall={at:time,dir:Math.sign(dx)||Math.sign(s.v),impact:s.x,face:-Math.sign(s.v)};
      tone(185)
     }
     s.life=0
@@ -453,7 +692,7 @@ function update(dt){
   if(action==='parry'&&!flipDuration&&facing===-Math.sign(s.v)&&Math.abs(s.h-altitude-bowlHeight)<12&&
      Math.min(previousX,s.x)-9<=contactX&&Math.max(previousX,s.x)+9>=contactX){
    if(wallet.balance>0){catchStarted=time;remaining=Math.max(remaining,.36)}
-   s.x=contactX;s.reflected=true;s.v=-s.v;
+   s.x=contactX;s.reflected=true;if(level===2)s.spark={x:contactX,h:s.h,at:time};s.v=-s.v;
    bottleParry.currentTime=0;
    bottleParry.play().catch(()=>{});
    message('Дзинь!')
@@ -496,6 +735,14 @@ function render(){
  let flip=a.face>0;
  if(attacking)flip=playerX>a.x;
  const skin=a.skin?k+a.skin:k;
+ if(level===2&&k==='thrower'){
+  const age=a.throwing?time-a.throwing.start:0;
+  const dir=a.throwing?.dir??(attacking?Math.sign(playerX-a.x):a.face);
+  if(a.fall)drawZappedGuard(ctx,cycles['guard-zap'],x,ground,size.red,a.fall.face,time-a.fall.at);
+  else character(attacking?'guard-fire':'guard-walk',x,ground,size.red,dir>0,
+   attacking?patrolFrame(age):a.phase,true);
+  continue
+ }
  if(level===1&&k==='thrower'){
   const dir=a.throwing?.dir??(attacking?Math.sign(playerX-a.x):a.face);
   const elapsed=a.throwing?time-a.throwing.start:0;
@@ -525,7 +772,7 @@ function render(){
   character('throw'+(a.skin||''),x,ground,size[k],a.throwing.dir>0,frame,true)
  }else character(skin,x,ground,size[k],flip,a.phase,!attacking)
  }
- for(const s of shots){ctx.save();ctx.translate(s.x-camera,ground-s.h);if(level===1){drawBaton(ctx,time*8*Math.sign(s.v));ctx.restore();continue}ctx.rotate(time*6);rect(-4,-5,9,16,'#633311');rect(-2,-12,4,8,'#84491f');rect(-2,-14,5,3,'#c5a356');rect(-4,1,9,6,'#f3d9a1');ctx.restore()}
+ for(const s of shots){if(s.spark)drawBowlSpark(ctx,s.spark.x-camera,ground-s.spark.h,time-s.spark.at);ctx.save();ctx.translate(s.x-camera,ground-s.h);if(level===2){drawShock(ctx,s.v,time);ctx.restore();continue}if(level===1){drawBaton(ctx,time*8*Math.sign(s.v));ctx.restore();continue}ctx.rotate(time*6);rect(-4,-5,9,16,'#633311');rect(-2,-12,4,8,'#84491f');rect(-2,-14,5,3,'#c5a356');rect(-4,1,9,6,'#f3d9a1');ctx.restore()}
  if(knockout){drawKnockout();return}
  const usingMala=auraRemaining>0||malaReturnRemaining>0;
  const pose=usingMala?'mala':action==='run'?(!onFloor?'jump':moving?'run':'idle'):action;
@@ -562,7 +809,7 @@ function render(){
  drawFlyingGrains();
  let near=actors.find(a=>!a.hit&&Math.abs(a.x-playerX)<160&&cues[a.kind]);
  let glassWarning=shots.some(s=>!s.reflected&&Math.abs(s.x-playerX)<170&&(playerX-s.x)*s.v>0);
- let caption=noticeTime>0?notice:glassWarning?(level===1?'Дубинка! Чаша Z':cues.glass):near?cues[near.kind]:'';
+ let caption=noticeTime>0?notice:glassWarning?(level===2?'Разряд!':level===1?'Дубинка! Чаша Z':cues.glass):near?cues[near.kind]:'';
  if(caption){ctx.font='bold 16px system-ui';let w=ctx.measureText(caption).width;rect(width/2-w/2-12,42,w+24,29,'#251a32');ctx.fillStyle='#ffdb9d';ctx.textAlign='center';ctx.fillText(caption,width/2,62)}
  rect(0,0,width*playerX/endX,3,'#ffc980')
 }
@@ -575,7 +822,7 @@ function loadSprite(target,key,file){
   image.src='art/'+file+'.png';
  })
 }
-const walkKeys=['throw','throw1','throw2','fall','fall1','fall2','patrol','patrol-walk','patrol-salute','flip','run','red','red1','red2','red3','red4','thrower','thrower1','thrower2'];
+const walkKeys=['throw','throw1','throw2','fall','fall1','fall2','guard-walk','guard-fire','guard-zap','monk-shock','monk-bars','monk-baggage','patrol','patrol-walk','patrol-salute','flip','run','red','red1','red2','red3','red4','thrower','thrower1','thrower2'];
 Promise.all([
  ...Object.entries(files).map(([key,file])=>loadSprite(art,key,file)),
  ...walkKeys.map(key=>loadSprite(cycles,key,key+'-cycle'))
@@ -621,4 +868,31 @@ if(devMode){
  }
  toggle.onclick=()=>{devInvincible=!devInvincible;showInvincibility();toggle.blur()};
  showInvincibility();bar.append(toggle);
+ const preview=document.createElement('button');
+ preview.textContent='Падение в лужу';
+ preview.onclick=()=>{
+  if(state==='loading')return;
+  begin(level===1?1:0);
+  const puddle=puddles[0];
+  playerX=puddle.x+5;
+  camera=Math.max(0,playerX-width*.42);
+  hp=0;hud();
+  splash={x:playerX,at:time,contact:puddle,dir:facing};
+  knockout={elapsed:0,facing,puddle};state='knockout';
+  preview.blur()
+ };
+ bar.append(preview);
+ const luggagePreview=document.createElement('button');
+ luggagePreview.textContent='Унесло багажом';
+ luggagePreview.onclick=()=>{
+  if(state==='loading')return;
+  begin(2);
+  const belt=belts[0];
+  moveBags(belt,0);
+  playerX=belt.group[1].x;altitude=beltHeight;camera=Math.max(0,playerX-width*.42);
+  hp=0;hud();
+  startBaggageKnockout(belt);
+  luggagePreview.blur()
+ };
+ bar.append(luggagePreview);
 }
