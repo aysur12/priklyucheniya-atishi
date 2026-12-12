@@ -146,7 +146,7 @@ function playRicePickup(){
 const shockHit = new Audio('audio/electric-shock-sound.wav');
 shockHit.preload = 'auto';
 const shockHitGain=.5;
-const shockKnockout = new Audio('audio/zavershenie--pikselnaya-klassika.wav');
+const shockKnockout = new Audio('audio/shock-knockout.mp3');
 shockKnockout.preload = 'auto';
 const puddlePlunge = new Audio('audio/puddle-plunge.mp3');
 puddlePlunge.preload = 'auto';
@@ -159,8 +159,13 @@ const baggageKnockout = new Audio('audio/73750_1015240.mp3');
 baggageKnockout.preload = 'auto';
 const baggageHit = new Audio('audio/uoh.mp3');
 baggageHit.preload = 'auto';
-const effects=[shockHit,shockKnockout,puddlePlunge,fatalBaton,batonHit,bottleParry,bottleHit,bottleKnockout,embraceHit,embraceKnockout,ricePickup,baggageKnockout,baggageHit];
-const effectGains=new Map([[shockHit,shockHitGain],[shockKnockout,.7],[fatalBaton,fatalBatonGain],[batonHit,.64],[embraceKnockout,.5],[bottleHit,.5],[bottleKnockout,.4]]);
+const waterDrink=new Audio('audio/water-drink.mp3');
+waterDrink.preload='auto';
+const auraSound=new Audio('audio/mala-aura.mp3');
+auraSound.preload='auto';
+auraSound.loop=true;
+const effects=[shockHit,shockKnockout,puddlePlunge,fatalBaton,batonHit,bottleParry,bottleHit,bottleKnockout,embraceHit,embraceKnockout,ricePickup,baggageKnockout,baggageHit,waterDrink,auraSound];
+const effectGains=new Map([[shockHit,shockHitGain],[shockKnockout,.7],[fatalBaton,fatalBatonGain],[batonHit,.64],[embraceKnockout,.5],[bottleHit,.5],[bottleKnockout,.4],[baggageKnockout,.5],[waterDrink,.5],[auraSound,.5]]);
 const soundRange=$('soundRange'),soundPanel=$('soundPanel'),soundButton=$('soundButton');
 const volumeKey='atisha-volume';
 let sound,masterGain;
@@ -227,6 +232,7 @@ function message(s,t=1){notice=s;noticeTime=t}
 function panel(s,h,p,b){state=s;$('card').hidden=false;$('title').textContent=h;$('desc').textContent=p;$('go').textContent=b}
 let knockout=null; kissLayer.style.display='none';
 function enterLevel(n){
+ clearAura();
  if(n!==1 && n!==2){begin(n);return}
  state='story';
  held.clear();
@@ -237,7 +243,7 @@ function enterLevel(n){
 function begin(n){
  if(knockout?.baggage)baggageKnockout.pause();
  knockout=null; kissLayer.style.display='none';
- rice=checkpoint.rice;malaReturnRemaining=0;auraRemaining=0;
+ rice=checkpoint.rice;clearAura();
  level=n;time=0;hp=3;water=1;inv=0;remaining=0;action='run';
  playerX=90;camera=0;facing=1;walkDistance=0;moving=false;altitude=0;vertical=0;onFloor=true;jumpsUsed=0;flipDuration=0;held.clear();shots=[];
  let throwerVariant=0, guestVariant=n;
@@ -297,7 +303,9 @@ function act(a){
   if(rice<ricePerCharge){message('Для чёток нужно '+ricePerCharge+' плошек');return}
   rice-=ricePerCharge;
   malaReturnRemaining=0;auraRemaining=auraDuration;
-  refreshMala();message('Защита включена',.8);tone(610);
+  auraSound.currentTime=0;
+  auraSound.play().catch(()=>{});
+  refreshMala();message('Защита включена',.8);
   return
  }
  if(remaining>0)return;
@@ -316,11 +324,22 @@ function act(a){
   if(!water||hp===3){message(water?'Самообладание полное':'Бутылка пуста');return}
   const healed=Math.min(1,3-hp);
   water=0;hp+=healed;
-  hud();message(healed===1?'+1 сердце':'+½ сердца');tone(490)
+  hud();message(healed===1?'+1 сердце':'+½ сердца');
+  waterDrink.currentTime=0;
+  waterDrink.play().catch(()=>{});
  }
  action=a;remaining=durations[a]
 }
-function pause(){held.clear();if(state==='play'){panel('pause','Пауза',levels[level],'Продолжить')}else if(state==='pause'){state='play';$('card').hidden=true}}
+function pause(){
+ held.clear();
+ if(state==='play'){
+  auraSound.pause();
+  panel('pause','Пауза',levels[level],'Продолжить')
+ }else if(state==='pause'){
+  state='play';$('card').hidden=true;
+  if(auraRemaining>0)auraSound.play().catch(()=>{})
+ }
+}
 function proceed(){
  audioStart();
  if(state==='pause')pause();
@@ -390,6 +409,7 @@ function hurt(attacker,shot,damage=1){
    baggageHit.play().catch(()=>{});
   }
  }else if(!fatalPuddle)tone(145);
+ if(hp===0)clearAura();
  message(damage===0.5?(level===2?'Споткнулся! −½ сердца':'Лужа! −½ сердца'):'−1 самообладание');hud();
  if(hp>0)return;
  held.clear();
@@ -563,11 +583,20 @@ function drawKnockout(){
   ctx.strokeText(text,labelX,labelY);ctx.fillText(text,labelX,labelY);ctx.restore()
  }
 }
+function clearAura(){
+ auraRemaining=0;
+ malaReturnRemaining=0;
+ auraSound.pause()
+}
 function updateMala(dt){
  malaReturnRemaining=Math.max(0,malaReturnRemaining-dt);
  if(auraRemaining>0){
   auraRemaining=Math.max(0,auraRemaining-dt);
-  if(!auraRemaining){malaReturnRemaining=malaReturnDuration;refreshMala()}
+  if(!auraRemaining){
+   auraSound.pause();
+   malaReturnRemaining=malaReturnDuration;
+   refreshMala()
+  }
  }
 }
 let belts=[],surfaces=[],puddles=[],wetUntil=0,splash=null;
@@ -727,6 +756,7 @@ function leaveStreet(dt){
   saveCheckpoint(level+1,rice);
   enterLevel(level+1)
  }else{
+  clearAura();
   saveCheckpoint(0,0);
   panel('win','В аэропорту Шереметьево','В терминале собрано '+(streetRiceTotal-bowls.length)+' из '+streetRiceTotal+' плошек риса.','Сыграть ещё')
  }
