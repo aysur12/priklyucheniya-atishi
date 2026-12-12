@@ -9,7 +9,7 @@ const courses=[
  'red thrower red thrower red thrower red'
 ].map(s=>s.split(' '));
 const cues={red:'Объятия! Прыжок ↑ или подкат ↓',glass:'Бутылка! Чаша Z',photo:'«Все поближе!» Подкат ↓'};
-let state='loading',level=0,time=0,hp=3,water=2,action='run',remaining=0,inv=0,notice='',noticeTime=0,last=0;
+let state='loading',level=0,time=0,hp=3,water=1,action='run',remaining=0,inv=0,notice='',noticeTime=0,last=0;
 let width=800;
 function resizeField(){
  const canvas=$('game'), bounds=canvas.getBoundingClientRect();
@@ -27,75 +27,37 @@ const held=new Map(), cycles={};
 const size={mala:119,idle:119,run:119,jump:96,slide:83,parry:119,drink:119,red:111,thrower:94};
 const devMode=new URLSearchParams(location.search).get('dev')==='1';
 let devInvincible=false;
-const riceKey='monk-rice-v1';
-function loadRice(){
- try{
-  const saved=JSON.parse(localStorage.getItem(riceKey));
-  if(saved&&Number.isSafeInteger(saved.balance)&&saved.balance>=0&&Array.isArray(saved.claims))return saved;
+const ricePerCharge=8, auraDuration=4, malaDrawDuration=1.36, malaReturnDuration=.69;
+const checkpointKey='atisha-checkpoint-v2';
+function loadCheckpoint(){
+ if(!devMode)try{
+  const saved=JSON.parse(localStorage.getItem(checkpointKey));
+  if(saved){
+   if(Number.isInteger(saved.level)&&levels[saved.level]&&Number.isSafeInteger(saved.rice)&&saved.rice>=0)
+    return saved
+  }else{
+   // A previous save between levels resumes at the following cutscene.
+   const old=JSON.parse(localStorage.getItem('monk-rice-v1'));
+   const next=Number.isInteger(old?.stop)?old.stop+1:old?.checkpoint;
+   if(Number.isInteger(next)&&levels[next])return {level:next,rice:0}
+  }
  }catch{}
- return {balance:0,claims:[]}
+ return {level:0,rice:0}
 }
-const wallet=devMode?{balance:0,claims:[]}:loadRice();
-if(wallet.order==='dual'||wallet.gear==='dual'){
- if(wallet.order==='dual'){wallet.balance+=8;wallet.order=null}
- if(wallet.gear==='dual')wallet.gear=null;
- saveRice()
+let checkpoint=loadCheckpoint();
+let rice=checkpoint.rice,malaReturnRemaining=0,auraRemaining=0;
+function saveCheckpoint(level,rice){
+ checkpoint={level,rice};
+ if(!devMode)try{localStorage.setItem(checkpointKey,JSON.stringify(checkpoint))}catch{}
 }
-function saveRice(){if(devMode)return;try{localStorage.setItem(riceKey,JSON.stringify(wallet))}catch{}}
-const goods={
- water:{name:'Долить воды',price:6,info:'Три глотка вместо двух.'},
- lining:{name:'Гладкая подкладка',price:5,info:'На следующей улице подкат (↓) длится на 50% дольше и проходит на 50% дальше.'},
- mala:{name:'Деревянные чётки',price:6,info:'C / С — голубая аура на 4 секунды. Защищает от объятий и бутылок. Один раз на следующей улице.'}
-};
-wallet.bank=Number.isSafeInteger(wallet.bank)&&wallet.bank>=0?wallet.bank:0;
-const auraDuration=4, malaDrawDuration=1.36, malaReturnDuration=.69;
-let gear=null,malaReady=false,malaReturnRemaining=0,auraRemaining=0;
-function refreshGear(){
- $('malaCharge').hidden=!malaReady&&auraRemaining<=0;
- $('malaButton').hidden=!malaReady;
- const seconds=Math.ceil(auraRemaining);
- $('malaCharge').setAttribute('aria-label',seconds?'Защита: '+seconds+' сек.':'Чётки готовы')
+function refreshMala(){
+ const charges=Math.floor(rice/ricePerCharge);
+ $('riceCount').textContent=(rice%ricePerCharge)+'/'+ricePerCharge;
+ $('chargeCount').textContent='×'+charges;
+ $('malaCharge').setAttribute('aria-label','Зарядов чёток — '+charges);
+ $('malaButton').disabled=!charges||auraRemaining>0;
+ $('malaCharge').classList.toggle('ready',charges>0||auraRemaining>0);
 }
-function shopView(note=''){
- $('purse').textContent=wallet.balance;$('stored').textContent=wallet.bank;
- for(const btn of $('wares').children){
-  const key=btn.dataset.item, item=goods[key];
-  btn.disabled=!!wallet.order||wallet.balance<item.price;
-  btn.querySelector('em').textContent=wallet.order===key?'Куплено':item.price+' риса'
- }
- $('deposit').disabled=wallet.balance<5;$('withdraw').disabled=!wallet.bank;
- $('shopMsg').textContent=note||(wallet.order?'Покупка приготовлена.':'Одна покупка на следующую улицу.')
-}
-for(const [key,item] of Object.entries(goods)){
- const btn=document.createElement('button');btn.dataset.item=key;
- btn.innerHTML='<b>'+item.name+'</b><small>'+item.info+'</small><em></em>';
- btn.onclick=()=>{
-  if(state!=='shop'||wallet.order||wallet.balance<item.price)return;
-  wallet.balance-=item.price;wallet.order=key;saveRice();hud();shopView();tone(550)
- };
- $('wares').append(btn)
-}
-function openShop(){
- state='shop';held.clear();wallet.stop=level;saveRice();
- $('card').hidden=true;$('shop').hidden=false;
- $('teaWelcome').textContent=level===0?'Чайщик подаёт стакан воды. «Передохни с дороги».':'Чайщик ставит чайник на прилавок. «Дальше — аэропорт Шереметьево».';
- shopView();$('onward').focus()
-}
-$('deposit').onclick=()=>{
- if(state!=='shop'||wallet.balance<5)return;
- wallet.balance-=5;wallet.bank+=4;saveRice();hud();shopView('Четыре порции оставлены на хранение.')
-};
-function withdrawRice(){
- if(!['shop','lost'].includes(state)||!wallet.bank)return;
- wallet.balance+=wallet.bank;wallet.bank=0;saveRice();hud();
- if(state==='shop')shopView('Чайщик вернул рис.');else $('recover').hidden=true
-}
-$('withdraw').onclick=withdrawRice;$('recover').onclick=withdrawRice;
-$('onward').onclick=()=>{
- if(state!=='shop')return;
- gear=wallet.order||null;wallet.order=null;wallet.stop=null;
- wallet.checkpoint=level+1;wallet.gear=gear;saveRice();enterLevel(level+1)
-};
 let bowls=[],streetRiceTotal=0,catchStarted=-1;
 function placeRice(){
  const layout=level===2?[[120,42],[160,42],[200,42]]:[[175,42],[219,42],[263,42]];
@@ -105,7 +67,7 @@ function placeRice(){
   if(i===actors.length-1)layout.push([a.home+160,248]);
  });
  streetRiceTotal=layout.length;
- return layout.map(([x,h],i)=>{
+ return layout.map(([x,h])=>{
   for(const belt of belts){
    const left=belt.left+beltCoverInset-beltCoverWidth;
    const right=belt.right-beltCoverInset+beltCoverWidth;
@@ -114,14 +76,21 @@ function placeRice(){
    h=42;
    break
   }
-  return {x,h,id:level+'-'+i}
- }).filter(b=>!wallet.claims.includes(b.id))
+  return {x,h}
+ })
 }
 function collectRice(){
  const reach=action==='slide'?48:onFloor?96:81;
  bowls=bowls.filter(b=>{
   if(Math.abs(b.x-playerX)>20||b.h<altitude-6||b.h>altitude+reach)return true;
-  wallet.balance++;wallet.claims.push(b.id);saveRice();hud();playRicePickup();return false
+  rice++;
+  refreshMala();
+  playRicePickup();
+  if(rice%ricePerCharge===0){
+   message('Чётки готовы!  C — защита',1.6);
+   tone(740)
+  }
+  return false
  })
 }
 function drawRice(){
@@ -255,21 +224,21 @@ function audioStart(){
  }catch{}
 }
 function message(s,t=1){notice=s;noticeTime=t}
-function panel(s,h,p,b){state=s;$('recover').hidden=s!=='lost'||!wallet.bank;$('card').hidden=false;$('title').textContent=h;$('desc').textContent=p;$('go').textContent=b}
+function panel(s,h,p,b){state=s;$('card').hidden=false;$('title').textContent=h;$('desc').textContent=p;$('go').textContent=b}
 let knockout=null; kissLayer.style.display='none';
 function enterLevel(n){
- if(n!==1){begin(n);return}
+ if(n!==1 && n!==2){begin(n);return}
  state='story';
  held.clear();
- $('shop').hidden=true;
  $('card').hidden=true;
- playStoryIntro(()=>begin(n),null,petrovBeats,'На площадь');
+ if(n===2)playStoryIntro(()=>begin(n),null,airportBeats,'Бежать!','Нежданная встреча');
+ else playStoryIntro(()=>begin(n),null,petrovBeats,'На площадь','Звонок Петрова');
 }
 function begin(n){
  if(knockout?.baggage)baggageKnockout.pause();
  knockout=null; kissLayer.style.display='none';
- $('shop').hidden=true;malaReady=gear==='mala';malaReturnRemaining=0;auraRemaining=0;refreshGear();
- level=n;time=0;hp=3;water=gear==='water'?3:2;inv=0;remaining=0;action='run';
+ rice=checkpoint.rice;malaReturnRemaining=0;auraRemaining=0;
+ level=n;time=0;hp=3;water=1;inv=0;remaining=0;action='run';
  playerX=90;camera=0;facing=1;walkDistance=0;moving=false;altitude=0;vertical=0;onFloor=true;jumpsUsed=0;flipDuration=0;held.clear();shots=[];
  let throwerVariant=0, guestVariant=n;
  actors=courses[n].map((kind,i)=>({kind,skin:kind==='thrower'?throwerVariant++%3:guestVariant++%5,home:640+i*450,x:640+i*450,phase:i,face:1,fired:0,hit:false}));
@@ -295,19 +264,40 @@ function begin(n){
  surfaces=belts.flatMap(beltSurfaces);
  bowls=placeRice();
  wetUntil=0;splash=null;
- state='play';$('card').hidden=true;$('location').textContent=levels[n];message(malaReady?'Чётки: C / С включает защиту на 4 секунды':'← →  Ходьба     ↑  Прыжок',3);hud()
-}function hud(){
+ state='play';$('card').hidden=true;$('location').textContent=levels[n];message(rice>=ricePerCharge?'C — защита на '+auraDuration+' сек.':'← →  Ходьба     ↑  Прыжок',3);hud()
+}
+function hud(){
  $('hearts').innerHTML='♥'.repeat(Math.floor(hp))+(hp%1?'<span style="display:inline-block;position:relative">♡<span style="position:absolute;inset:0;clip-path:inset(0 50% 0 0)">♥</span></span>':'')+'♡'.repeat(Math.floor(3-hp));
  $('hearts').setAttribute('aria-label','Самообладание '+hp+' из 3');
- $('waterCount').textContent=water+'/'+(gear==='water'?3:2);
- $('riceCount').textContent=wallet.balance
+ $('waterCount').textContent=water+'/1';
+ $('waterBottle').setAttribute('aria-label',water?'Один глоток воды':'Бутылка пуста');
+ waterButton.disabled=!water;
+ refreshMala()
 }
 const durations={jump:.95,slide:.87,parry:.48,drink:.8};
+const waterButton=document.querySelector('[data-act="drink"]');
+let lastLiquidRow=-1;
+function waterFill(){
+ if(water||action!=='drink'||knockout)return water;
+ // Leave a few frames for the full and empty bottle at either end of the sip.
+ const t=Math.max(0,Math.min(1,(1-remaining/durations.drink-.1)/.72));
+ return 1-t*t*(3-2*t)
+}
+function animateBottle(){
+ const row=Math.round(14*(1-waterFill()));
+ if(row===lastLiquidRow)return;
+ lastLiquidRow=row;
+ $('bottleLiquid').setAttribute('transform','translate(0 '+row+')');
+ $('waterBottle').classList.toggle('empty',row===14)
+}
 function act(a){
  if(state!=='play')return;
  if(a==='mala'){
-  if(!malaReady)return;
-  malaReady=false;auraRemaining=auraDuration;refreshGear();tone(610);
+  if(auraRemaining>0)return;
+  if(rice<ricePerCharge){message('Для чёток нужно '+ricePerCharge+' плошек');return}
+  rice-=ricePerCharge;
+  malaReturnRemaining=0;auraRemaining=auraDuration;
+  refreshMala();message('Защита включена',.8);tone(610);
   return
  }
  if(remaining>0)return;
@@ -320,24 +310,29 @@ function act(a){
   flipElapsed=0;flipDirection=facing;flipDuration=.60
  }
  onFloor=false;return
-}if(a==='slide'&&!onFloor)return;if(a==='drink'){if(!water||hp===3){message(water?'Самообладание полное':'Бутылка пуста');return}const healed=Math.min(1,3-hp);water--;hp+=healed;hud();message(healed===1?'+1 сердце':'+½ сердца');tone(490)}action=a;remaining=durations[a]*(a==='slide'&&gear==='lining'?1.5:1)}
+ }
+ if(a==='slide'&&!onFloor)return;
+ if(a==='drink'){
+  if(!water||hp===3){message(water?'Самообладание полное':'Бутылка пуста');return}
+  const healed=Math.min(1,3-hp);
+  water=0;hp+=healed;
+  hud();message(healed===1?'+1 сердце':'+½ сердца');tone(490)
+ }
+ action=a;remaining=durations[a]
+}
 function pause(){held.clear();if(state==='play'){panel('pause','Пауза',levels[level],'Продолжить')}else if(state==='pause'){state='play';$('card').hidden=true}}
 function proceed(){
  audioStart();
  if(state==='pause')pause();
- else if(state==='next')enterLevel(level+1);
  else if(state==='lost')begin(level);
- else if(state==='intro'&&Number.isInteger(wallet.stop)){level=wallet.stop;openShop()}
  else if(state==='intro'||state==='win'){
-  gear=wallet.gear||null;
-  const startLevel=wallet.checkpoint||0;
-  if(startLevel===0&&wallet.claims.length===0)playStoryIntro(()=>begin(0),()=>tone(92));
-  else enterLevel(startLevel)
+  if(checkpoint.level===0)playStoryIntro(()=>begin(0),()=>tone(92));
+  else enterLevel(checkpoint.level)
  }
 }
 $('go').onclick=proceed;$('pause').onclick=pause;document.querySelectorAll('[data-act]').forEach(b=>b.onpointerdown=e=>{e.preventDefault();act(b.dataset.act)});
-malaButton.onclick=e=>{if(e.detail===0)act('mala')};
-window.addEventListener('keydown',e=>{let a={ArrowUp:'jump',Space:'jump',ArrowDown:'slide',KeyZ:'parry',KeyX:'drink',KeyC:'mala'}[e.code]||(/^[cс]$/i.test(e.key)?'mala':null);if(state==='shop'||e.defaultPrevented)return;if(a||['KeyP','Escape','Enter'].includes(e.code)){if(e.target.tagName==='BUTTON'&&e.code==='Enter')return;e.preventDefault();if(e.repeat)return;if(e.code==='Escape'||e.code==='KeyP')pause();else if(state!=='play'&&['Enter','Space'].includes(e.code))proceed();else if(a)act(a)}});
+$('malaButton').onclick=e=>{if(e.detail===0)act('mala')};
+window.addEventListener('keydown',e=>{let a={ArrowUp:'jump',Space:'jump',ArrowDown:'slide',KeyZ:'parry',KeyX:'drink',KeyC:'mala'}[e.code]||(/^[cс]$/i.test(e.key)?'mala':null);if(e.defaultPrevented)return;if(a||['KeyP','Escape','Enter'].includes(e.code)){if(e.target.tagName==='BUTTON'&&e.code==='Enter')return;e.preventDefault();if(e.repeat)return;if(e.code==='Escape'||e.code==='KeyP')pause();else if(state!=='play'&&['Enter','Space'].includes(e.code))proceed();else if(a)act(a)}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
 const movementKeys={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1};
 window.addEventListener('keydown',e=>{if(state==='play'&&movementKeys[e.code]){e.preventDefault();held.set(e.code,movementKeys[e.code])}});
@@ -397,7 +392,7 @@ function hurt(attacker,shot,damage=1){
  }else if(!fatalPuddle)tone(145);
  message(damage===0.5?(level===2?'Споткнулся! −½ сердца':'Лужа! −½ сердца'):'−1 самообладание');hud();
  if(hp>0)return;
- wallet.balance=0;wallet.claims=[];saveRice();hud();held.clear();
+ held.clear();
  if(level===2&&damage===.5&&splash?.contact){
   const belt=belts.find(b=>b.group.includes(splash.contact));
   startBaggageKnockout(belt)
@@ -571,10 +566,8 @@ function drawKnockout(){
 function updateMala(dt){
  malaReturnRemaining=Math.max(0,malaReturnRemaining-dt);
  if(auraRemaining>0){
-  const before=Math.ceil(auraRemaining);
   auraRemaining=Math.max(0,auraRemaining-dt);
-  if(!auraRemaining)malaReturnRemaining=malaReturnDuration;
-  if(before!==Math.ceil(auraRemaining))refreshGear()
+  if(!auraRemaining){malaReturnRemaining=malaReturnDuration;refreshMala()}
  }
 }
 let belts=[],surfaces=[],puddles=[],wetUntil=0,splash=null;
@@ -711,7 +704,7 @@ function update(dt){
   const contactX=playerX+facing*bowlReach;
   if(action==='parry'&&!flipDuration&&facing===-Math.sign(s.v)&&Math.abs(s.h-altitude-bowlHeight)<12&&
      Math.min(previousX,s.x)-9<=contactX&&Math.max(previousX,s.x)+9>=contactX){
-   if(wallet.balance>0){catchStarted=time;remaining=Math.max(remaining,.36)}
+   if(rice>0||bowls.length<streetRiceTotal){catchStarted=time;remaining=Math.max(remaining,.36)}
    s.x=contactX;s.reflected=true;if(level===2)s.spark={x:contactX,h:s.h,at:time};s.v=-s.v;
    bottleParry.currentTime=0;
    bottleParry.play().catch(()=>{});
@@ -730,20 +723,46 @@ function leaveStreet(dt){
  updateMala(dt);time+=dt;playerX+=speed*dt;walkDistance+=speed*dt;
  vertical-=gravity*dt;altitude=Math.max(0,altitude+vertical*dt);onFloor=altitude===0;
  if(playerX-camera<width+65)return;
- if(level<2){wallet.order=null;openShop()}
- else{wallet.claims=[];wallet.checkpoint=0;wallet.gear=null;saveRice();panel('win','В аэропорту Шереметьево','Рис, собранный в терминале: '+(streetRiceTotal-bowls.length)+' из '+streetRiceTotal+'. Рис в кошельке: '+wallet.balance+'.','Сыграть ещё')}
+ if(level<levels.length-1){
+  saveCheckpoint(level+1,rice);
+  enterLevel(level+1)
+ }else{
+  saveCheckpoint(0,0);
+  panel('win','В аэропорту Шереметьево','В терминале собрано '+(streetRiceTotal-bowls.length)+' из '+streetRiceTotal+' плошек риса.','Сыграть ещё')
+ }
 }
 
+// Interior of the horizontal bottle in monk-drink.png (168 × 225), excluding fingers.
+const handBottle=new Path2D('M126 37H131V36H134V35H139V36H144V37H148V38H157V44H155V46H144V41H137V42H135V44H132V41H130V40H126Z');
+function drawSip(height){
+ const width=Math.round(height*art.drink.width/art.drink.height);
+ ctx.save();
+ ctx.translate(Math.round(-width/2),-height);
+ ctx.scale(width/art.drink.width,height/art.drink.height);
+ ctx.clip(handBottle);
+ rect(125,34,34,14,'#a7bac8');
+ rect(125,40,34,7,'#758ca3');
+ const end=126+Math.round(31*waterFill());
+ rect(126,35,end-126,12,'#349ddf');
+ rect(126,41,end-126,6,'#236eb6');
+ if(end>126)rect(end-2,35,2,12,'#80eaff');
+ rect(132,36,6,2,'#ecfbff');
+ rect(146,37,2,7,'#e1faff');
+ rect(153,38,2,4,'#e1faff');
+ ctx.restore()
+}
 function character(k,x,bottom,height,flip,phase,walking,rotation=0){
  ctx.save();ctx.translate(Math.round(x),Math.round(bottom));if(rotation){ctx.translate(0,-height/2);ctx.rotate(rotation);ctx.translate(0,height/2)}if(flip)ctx.scale(-1,1);
  const sheet=cycles[k];
  if(sheet&&walking){const sw=sheet.width/4,sh=sheet.height,w=Math.round(height*sw/sh),f=Math.floor(phase)%4;
  ctx.drawImage(sheet,f*sw,0,sw,sh,-w/2,-height,w,height)}
  else sprite(k,0,0,height);
+ if(k==='drink')drawSip(height);
  ctx.restore()
 }
 function render(){
- if(state==='shop')return;ctx.imageSmoothingEnabled=false;scenery();
+ animateBottle();
+ ctx.imageSmoothingEnabled=false;scenery();
  if(state==='intro'||state==='loading'){sprite('run',width*.72,ground,128);return}
  drawPuddles();drawRice();
 
@@ -806,7 +825,7 @@ function render(){
  }
  if(level===2&&splash&&time-splash.at<stumbleDuration){
   drawStumble(ctx,art,monkX,monkFeet,splash.dir,time-splash.at)
- }else if(state==='leaving'||auraRemaining>0||!inv||Math.floor(inv*12)%2===0){
+ }else if(state==='leaving'||action==='drink'||auraRemaining>0||!inv||Math.floor(inv*12)%2===0){
   if(usingMala){
    const stride=onFloor&&moving?2*(1-rise)*Math.abs(Math.sin(walkDistance/9)):0;
    const elapsed=auraAge*(malaDrawDuration+auraDuration)/auraDuration+(malaReturnRemaining>0 ? malaReturnDuration-malaReturnRemaining : 0);
@@ -830,7 +849,7 @@ function render(){
  let near=actors.find(a=>!a.hit&&Math.abs(a.x-playerX)<160&&cues[a.kind]);
  let glassWarning=shots.some(s=>!s.reflected&&Math.abs(s.x-playerX)<170&&(playerX-s.x)*s.v>0);
  let caption=noticeTime>0?notice:glassWarning?(level===2?'Разряд!':level===1?'Дубинка! Чаша Z':cues.glass):near?cues[near.kind]:'';
- if(caption){ctx.font='bold 16px system-ui';let w=ctx.measureText(caption).width;rect(width/2-w/2-12,42,w+24,29,'#251a32');ctx.fillStyle='#ffdb9d';ctx.textAlign='center';ctx.fillText(caption,width/2,62)}
+ if(caption){ctx.font='bold 16px system-ui';let w=Math.min(width-24,ctx.measureText(caption).width);rect(width/2-w/2-12,42,w+24,29,'#251a32');ctx.fillStyle='#ffdb9d';ctx.textAlign='center';ctx.fillText(caption,width/2,62,width-24)}
  rect(0,0,width*playerX/endX,3,'#ffc980')
 }
 function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(state==='play')update(dt);else if(state==='leaving')leaveStreet(dt);else if(state==='knockout')updateKnockout(dt);render();requestAnimationFrame(frame)}
@@ -847,7 +866,14 @@ Promise.all([
  ...Object.entries(files).map(([key,file])=>loadSprite(art,key,file)),
  ...walkKeys.map(key=>loadSprite(cycles,key,key+'-cycle'))
 ]).then(()=>{
- state='intro';$('go').disabled=false;$('go').textContent='Начать игру';hud();requestAnimationFrame(frame)
+ state='intro';
+ level=checkpoint.level;
+ $('title').textContent=levels[level];
+ $('location').textContent=levels[level];
+ $('go').disabled=false;$('go').textContent=checkpoint.level?'Продолжить':'Начать игру';
+ $('riceGoal').textContent=ricePerCharge;
+ $('auraSeconds').textContent=auraDuration;
+ hud();requestAnimationFrame(frame)
 }).catch(error=>{$('desc').textContent='Не удалось загрузить спрайт '+error.message+'. Проверьте папку art.'});
 
 
@@ -874,9 +900,7 @@ if(devMode){
   button.onclick=()=>{
    if(state==='loading')return;
    audioStart();
-   wallet.order=null;wallet.stop=null;wallet.checkpoint=index;
-   wallet.claims=wallet.claims.filter(id=>!id.startsWith(index+'-'));
-   gear=null;wallet.gear=null;
+   saveCheckpoint(index,0);
    enterLevel(index);button.blur();
   };
   bar.append(button);

@@ -1,6 +1,26 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Приключения Атиши</title><style>
 *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;align-content:center;background:#170f21;color:#fff4db;font:16px system-ui,sans-serif}main{width:min(1120px,100%);margin:auto;padding:16px}header,footer,.keys{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:12px}strong{font: bold 22px Georgia;color:#ffd692}button{cursor:pointer;background:#362439;color:#fff1d3;border:1px solid #806248;border-radius:6px;padding:10px 15px;font:bold 15px system-ui;touch-action:manipulation}button:hover,button:focus-visible{background:#63415a}section{position:relative;border:2px solid #967144;overflow:hidden;background:#362239}canvas{width:100%;display:block;image-rendering:pixelated}.card{position:absolute;inset:0;display:grid;align-content:center;justify-items:start;padding:5%;background:linear-gradient(90deg,#211227fa,#221627df 40%,transparent 80%)}.card[hidden]{display:none}h1{font:700 clamp(26px,5vw,68px)/1 Georgia;margin:0;color:#ffdd9e}p{max-width:31em;line-height:1.55}.go{background:#f2bb71;color:#321b26;border:0;padding:12px 24px}.go:hover{background:#ffd89d}footer{margin-top:12px;justify-content:space-between}.keys{gap:6px}#hud{font-weight:600;color:#ffdfa9}@media(max-width:650px){main{padding:5px}.card{padding:3%}p{font-size:13px;margin:6px 0;max-width:70%}button,.go{padding:6px 8px;font-size:13px}header{gap:4px}strong,#hud{font-size:14px}footer{margin-top:5px}}
-main{width:100%;height:100svh;display:flex;flex-direction:column;padding:8px}header,footer{flex:none}section{flex:1;min-height:145px}canvas{height:100%;width:100%}header{margin-bottom:6px}footer{margin-top:6px}.card{padding:4%}section:fullscreen{height:100vh;width:100vw}#full{margin-left:auto}@media(max-height:500px){main{padding:2px}header,footer{margin:0}button{padding:4px 8px}} .status{position:absolute;bottom:2%;display:flex;align-items:center;gap:7px;padding:4px 10px;border-radius:6px;color:#fff4d9;background:#241c28db;font-size:clamp(17px,2vw,24px);pointer-events:none}.status.left{left:1.5%}.status.right{right:1.5%}.status img{width:36px;height:29px;object-fit:contain;image-rendering:pixelated}#hearts{font-size:clamp(28px,3vw,42px);line-height:1;color:#ff7375;margin-right:5px}.card{z-index:1}.status{gap:clamp(7px,1vw,16px);padding:clamp(6px,1vh,13px) clamp(10px,1.4vw,24px);font-size:clamp(22px,2.4vw,38px)}#hearts{font-size:clamp(34px,4vw,62px)}.status svg{width:clamp(25px,2.6vw,40px);height:auto}.status img{width:clamp(45px,5vw,76px);height:auto}#shop{position:absolute;inset:0;z-index:2;overflow:auto;background:#292022 url('art/tea-stall.png') left center/cover no-repeat;padding:clamp(10px,3vw,44px);display:flex;justify-content:flex-end;align-items:safe center}#shop[hidden]{display:none}.counter{width:min(540px,100%);background:#241c20f5;border:2px solid #ac8353;color:#fff3dc;padding:clamp(12px,2vw,26px);box-shadow:0 6px 0 #17131b}.counter h2{margin:0;color:#ffcc87;font:bold clamp(28px,4vw,48px) Georgia}.shopHeading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.purse{display:grid;grid-template-columns:32px auto;align-items:center;gap:0 8px;padding:6px 12px;background:#573c2b;border:1px solid #dcb57b;border-radius:6px}.purse img{grid-row:span 2;width:32px;image-rendering:pixelated}.purse b{font-size:clamp(28px,4vw,42px);line-height:1;font-variant-numeric:tabular-nums;color:#fff4cd}.purse small{color:#f4d5a5}.stored{color:#ecd3ab}.wares{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wares button{text-align:left;background:#3e3030;display:grid;gap:5px}.wares small{font-weight:400;line-height:1.35}.wares em{color:#ffd291;font-style:normal}.counter button:disabled{opacity:.55;cursor:default}.bank{margin:12px 0;display:flex;gap:6px;flex-wrap:wrap}.counter p{margin:8px 0}#shopMsg{min-height:1.4em;color:#f2d3a5}.keys button[hidden]{display:none}@media(max-width:620px){#shop{background-position:20% center}.counter{margin:auto}.wares button{font-size:14px}.counter small{font-size:13px}} .counter{position:relative}#malaCharge:not([hidden]){display:flex;align-items:center;gap:4px}#malaCharge{color:#a2edff}#soundControl{position:relative}
+main{width:100%;height:100svh;display:flex;flex-direction:column;padding:8px}header,footer{flex:none}section{flex:1;min-height:145px}canvas{height:100%;width:100%}header{margin-bottom:6px}footer{margin-top:6px}.card{padding:4%}section:fullscreen{height:100vh;width:100vw}#full{margin-left:auto}@media(max-height:500px){main{padding:2px}header,footer{margin:0}button{padding:4px 8px}} .status{position:absolute;bottom:2%;display:flex;align-items:center;gap:7px;padding:4px 10px;border-radius:6px;color:#fff4d9;background:#241c28db;font-size:clamp(17px,2vw,24px);pointer-events:none}.status.left{left:1.5%}.status.right{right:1.5%}.status img{width:36px;height:29px;object-fit:contain;image-rendering:pixelated}#hearts{font-size:clamp(28px,3vw,42px);line-height:1;color:#ff7375;margin-right:5px}.card{z-index:1}.status{gap:clamp(7px,1vw,16px);padding:clamp(6px,1vh,13px) clamp(10px,1.4vw,24px);font-size:clamp(22px,2.4vw,38px)}#hearts{font-size:clamp(34px,4vw,62px)}.status svg{width:clamp(25px,2.6vw,40px);height:auto}.status img{width:clamp(45px,5vw,76px);height:auto}
+.go:focus-visible,.go:hover{color:#321b26;background:#ffd89d}
+#malaCharge{display:flex;align-items:center;gap:4px;color:#c5b5c8;padding-left:10px;border-left:1px solid #fff4d940}
+#malaCharge svg{opacity:.55}
+#malaCharge.ready{color:#a2edff}
+#malaCharge.ready svg{opacity:1}
+.keys button:disabled{opacity:.55;cursor:default}
+#waterBottle{height:auto;overflow:visible}
+#waterCount{font-variant-numeric:tabular-nums}
+#waterBottle.empty + #waterCount{color:#c5b5c8}
+#malaButton:enabled{color:#abf2ff;border-color:#76cadd;background:#22344b}
+.status.right{font-variant-numeric:tabular-nums;gap:8px}
+@media(max-width:600px){
+ .status{font-size:17px;padding:4px 6px;gap:4px}
+ #hearts{font-size:25px;margin-right:0}
+ .status svg{width:18px}
+ .status img{width:30px}
+ .status.right{gap:4px}
+ #malaCharge{padding-left:4px}
+}
+#soundControl{position:relative}
 #soundPanel{position:absolute;z-index:100;right:0;top:calc(100% + 6px);width:min(224px,85vw);padding:12px 15px;background:#302036;border:1px solid #987451;border-radius:9px;box-shadow:0 6px 20px #0007;font-size:14px}
 #soundValue{float:right;color:#ffd692;font-variant-numeric:tabular-nums}
 #soundRange{display:block;width:100%;margin:7px 0 0;height:26px;accent-color:#ffc877;cursor:pointer}
@@ -24,7 +44,34 @@ main{width:100%;height:100svh;display:flex;flex-direction:column;padding:8px}hea
   <use href="#lipPrint" transform="translate(27 63) rotate(-13.18)"/>
   <use href="#lipPrint" transform="translate(12 96) rotate(-70.47) scale(.74)"/>
  </g></g>
-</svg><div class="status left"><span id="hearts" role="img"></span><svg aria-label="Глотки воды" role="img" width="21" height="32" viewBox="0 0 14 22" shape-rendering="crispEdges"><path fill="#ad3936" d="M4 0h6v3H4z"/><path fill="#c4ecfa" d="M4 3h6v3l3 3v11l-2 2H3l-2-2V9l3-3z"/><path fill="#3989be" d="M2 12h10v8H2z"/><path fill="#fff" d="M3 9h2v8H3z"/></svg><b id="waterCount"></b><span id="malaCharge" role="img" aria-label="Чётки готовы" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#e1ae70"><circle cx="12" cy="4" r="2.5"/><circle cx="6" cy="7" r="2.5"/><circle cx="4" cy="13" r="2.5"/><circle cx="8" cy="18" r="2.5"/><circle cx="16" cy="18" r="2.5"/><circle cx="20" cy="13" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="21" r="2.5"/></g></svg></span></div><div class="status right"><img src="art/rice-bowl.png" alt="Рис"><b id="riceCount"></b></div><div class="card" id="card"><h1 id="title">Через микрорайон</h1><p id="desc">Собирай плошки с рисом по дороге в аэропорт Шереметьево.<br>← → или A D — ходьба. ↑ или пробел — прыжок. Нажми ещё раз в воздухе для сальто.</p><button id="recover" hidden>Забрать рис у чайщика</button><button class="go" id="go" disabled>Загрузка…</button></div><div id="shop" hidden><div class="counter"><div class="shopHeading"><h2>Чайная лавка</h2><div class="purse"><img src="art/rice-bowl.png" alt=""><small>Рис в сумке</small><b id="purse" aria-live="polite"></b></div></div><p id="teaWelcome"></p><p class="stored">На хранении <b id="stored"></b></p><div class="wares" id="wares"></div><div class="bank"><button id="deposit">Оставить 5 · хранить 4</button><button id="withdraw">Забрать рис</button></div><p id="shopMsg" role="status"></p><button class="go" id="onward">Продолжить путь</button></div></div></section><footer><div class="keys"><button data-dir="-1" aria-label="Идти влево">←</button><button data-dir="1" aria-label="Идти вправо">→</button><button data-act="jump">↑ Прыжок</button><button data-act="slide">↓ Подкат</button><button data-act="parry">Z Чаша</button><button data-act="drink">X Вода</button><button id="malaButton" data-act="mala" hidden>C · Чётки</button></div><span id="location">Улица Бебеля</span></footer></main><style>
+</svg><div class="status left"><span id="hearts" role="img"></span>
+ <svg id="waterBottle" aria-label="Вода" role="img" width="21" height="32" viewBox="0 0 14 22" shape-rendering="crispEdges">
+  <defs><clipPath id="bottleInside"><path d="M5 5h4v2h1v1h1v1h1v10h-1v1H3v-1H2V9h1V8h1V7h1z"/></clipPath></defs>
+  <path fill="#b9d8e6" d="M4 3h6v3l3 3v11l-2 2H3l-2-2V9l3-3z"/>
+  <path fill="#67768e" clip-path="url(#bottleInside)" d="M2 5h10v15H2z"/>
+  <g clip-path="url(#bottleInside)">
+   <g id="bottleLiquid">
+    <path fill="#229bea" d="M2 7h10v14H2z"/>
+    <path fill="#78e6ff" d="M2 7h4V6h3v1h3v1H2z"/>
+    <path fill="#1860b8" d="M10 9h2v12H2v-3h8z"/>
+    <path fill="#b8f5ff" d="M7 10h1v1H7zm-2 4h1v1H5z"/>
+   </g>
+  </g>
+  <path fill="#fff" d="M3 9h1v7H3zm0 8h1v1H3zM5 4h1v2H5z"/>
+  <path fill="#ad3936" d="M4 0h6v3H4z"/><path fill="#ff7461" d="M4 0h5v1H4z"/>
+ </svg>
+ <b id="waterCount"></b>
+</div>
+<div class="status right" aria-live="polite">
+ <img src="art/rice-bowl.png" alt="Рис"><b id="riceCount"></b>
+ <span id="malaCharge" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#e1ae70"><circle cx="12" cy="4" r="2.5"/><circle cx="6" cy="7" r="2.5"/><circle cx="4" cy="13" r="2.5"/><circle cx="8" cy="18" r="2.5"/><circle cx="16" cy="18" r="2.5"/><circle cx="20" cy="13" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="21" r="2.5"/></g></svg><b id="chargeCount"></b></span>
+</div>
+<div class="card" id="card">
+ <h1 id="title">Улица Бебеля</h1>
+ <p id="desc">Собери <b id="riceGoal"></b> плошек риса, чтобы зарядить чётки. Нажми <b>C</b> и получи <b id="auraSeconds"></b> секунды защиты от врагов. Лужи и чемоданы перепрыгивай.<br>← → или A D — ходьба. ↑ или пробел — прыжок. Нажми ещё раз в воздухе для сальто.</p>
+ <button class="go" id="go" disabled>Загрузка…</button>
+</div>
+</section><footer><div class="keys"><button data-dir="-1" aria-label="Идти влево">←</button><button data-dir="1" aria-label="Идти вправо">→</button><button data-act="jump">↑ Прыжок</button><button data-act="slide">↓ Подкат</button><button data-act="parry">Z Чаша</button><button data-act="drink">X Вода</button><button id="malaButton" data-act="mala" disabled>C · Чётки</button></div><span id="location">Улица Бебеля</span></footer></main><style>
 #opening {position:fixed;inset:0;margin:0;border:0;width:100%;max-width:none;height:100%;max-height:none;box-sizing:border-box;padding:7vw;background:#06313c url('art/atisha-opening.png') center/cover no-repeat;color:#fff4d6}
 #opening[open] {display:grid;align-content:center;justify-items:start}
 #opening h1 {font-size:clamp(38px,5.7vw,100px);color:inherit;text-shadow:0 3px 14px #002229}
@@ -52,7 +99,7 @@ opening.querySelector('button').addEventListener('click', () => {
 #storyNotice b{display:block;letter-spacing:.045em;font-size:1.04em;margin:.3em 0 .45em}
 #storyNotice p{margin:.35em 0}
 #storyIntro footer{display:flex;justify-content:space-between;margin:0;padding:0 clamp(12px,3vw,26px) 12px}
-#storyCaption{max-width:none;min-height:3em;margin:0;padding:12px clamp(12px,3vw,26px);font-size:clamp(14px,2.6vw,19px)}
+#storyCaption{max-width:none;min-height:3em;margin:0;padding:12px clamp(12px,3vw,26px);font-size:clamp(14px,2.6vw,19px);white-space:pre-line}
 </style>
 <dialog id="storyIntro" aria-label="Конверт под дверью">
  <div id="storyImage">

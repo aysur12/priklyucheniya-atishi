@@ -21,8 +21,17 @@ const petrovBeats = [
  {scene:'patrol-radio', caption:'За углом трещит рация. «Красная площадь. Монах в очках, оранжевая сумка». Полицейский у кремлёвской стены поднимает голову.'}
 ];
 
-function playStoryIntro(onFinish, playKnock, beats=storyBeats, lastButton='На улицу'){
- storyIntro.setAttribute('aria-label',beats===petrovBeats?'Звонок Петрова':'Конверт под дверью');
+const airportBeats = [
+ {scene:'train', caption:'В аэроэкспрессе Атиша кладёт сумку на колени и закрывает глаза. Впервые за весь вечер ему удаётся досчитать до десяти вдохов.'},
+ {scene:'departures', caption:'Шереметьево. Атиша находит на табло рейс в Дели. Посадка уже идёт. «Успел!»'},
+ {scene:'shoulder', caption:'На плечо Атиши ложится тяжёлая рука. Знакомый голос произносит у самого уха: «Эмиль Валерьевич! А я вас по всей Москве ищу!»'},
+ {scene:'petrov-airport', caption:'— Комиссар Петров. Собственной персоной. Распишитесь вот здесь.\n— Но я буддийский монах! Я дал обет не причинять вреда живым существам!'},
+ {scene:'chaplain', caption:'Петров на секунду задумывается и расплывается в улыбке.\n— Так это же прекрасно! Будете боевым капелланом!'},
+ {scene:'escape', caption:'Атиша срывается с места. Из папки Петрова веером летят бумаги.\n— КЕРГИЛОВ! А ну стоять!'}
+];
+
+function playStoryIntro(onFinish, playKnock, beats=storyBeats, lastButton='На улицу', title='Конверт под дверью'){
+ storyIntro.setAttribute('aria-label',title);
  let step=0;
  let knocks=[];
  function clearKnocks(){
