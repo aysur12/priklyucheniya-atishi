@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Комиссар Петров · Шереметьево</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 20%,#2c2338,#130f1b 80%);font:16px system-ui;color:#fff4da}
+main{width:min(1040px,96vw);padding:20px 0}
+header,footer,nav,.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+header{margin-bottom:16px}
+h1{font:bold clamp(24px,4vw,36px) Georgia;margin:4px 0}
+small{font-size:11px;letter-spacing:2px;color:#edbb80;font-weight:700}
+button{color:#f9ecd4;background:#302438;border:1px solid #73565b;border-radius:6px;padding:9px 14px;cursor:pointer;font:600 14px system-ui}
+button:is(:hover,:focus-visible){border-color:#f6cb95}
+button[aria-pressed=true],#toggle{color:#29192a;background:#ffca82;border-color:#ffc57c}
+canvas{display:block;width:100%;image-rendering:pixelated;background:#20182b;border:2px solid #a87b4d;border-radius:5px}
+footer{margin-top:14px}
+#progress{width:100%;accent-color:#ffc37c;margin:12px 0 0;cursor:pointer}
+output{color:#ffdcab;font-size:15px;font-variant-numeric:tabular-nums}
+@media(max-width:720px){button{padding:7px 9px;font-size:13px}header,footer,nav,.tools{gap:6px}main{padding:10px 0}header{margin-bottom:8px}}
+</style>
+<main>
+ <header>
+  <div><small>ШЕРЕМЕТЬЕВО</small><h1>Комиссар Петров</h1></div>
+  <nav aria-label="Анимация">
+   <button data-mode="sequence" aria-pressed="true">Погоня</button>
+   <button data-mode="walk" aria-pressed="false">Ходьба</button>
+   <button data-mode="run" aria-pressed="false">Бег</button>
+   <button data-mode="grab" aria-pressed="false">Захват</button>
+  </nav>
+ </header>
+ <canvas width="416" height="208" aria-label="Петров преследует Атишу в аэропорту"></canvas>
+ <input id="progress" type="range" min="0" max="4999" value="0" aria-label="Положение в анимации">
+ <footer>
+  <div class="tools">
+   <button id="toggle">Пауза</button>
+   <button id="before" aria-label="Предыдущий кадр">◀</button>
+   <button id="after" aria-label="Следующий кадр">▶</button>
+   <button id="slow" aria-pressed="false">Замедлить ×4</button>
+  </div>
+  <output id="readout">Загрузка…</output>
+ </footer>
+</main>
+<script src="petrov.js"></script>
+<script>
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+const controls=document.querySelectorAll('[data-mode]');
+const images={},floor=183;
+const progress=document.getElementById('progress'),toggle=document.getElementById('toggle');
+const slow=document.getElementById('slow'),readout=document.getElementById('readout');
+const titles={walk:'Ходьба',run:'Бег',grab:'Захват'};
+let mode='sequence',playing=true,elapsed=0,previous=0,rate=1,scroll=0;
+ctx.imageSmoothingEnabled=false;
+const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
+const duration=()=>mode==='sequence'?5:petrovClips[mode].frames/petrovClips[mode].fps;
+function poseAt(t){
+  if(mode!=='sequence')return {motion:mode,age:t};
+  if(t<2)return {motion:'walk',age:t};
+  if(t<3.8)return {motion:'run',age:t-2};
+  if(t<4.4)return {motion:'grab',age:t-3.8};
+  return {motion:'run',age:t-4.4}
+}
+function groundShadow(x,r){
+  ctx.fillStyle='#1b183c55';
+  ctx.beginPath();ctx.ellipse(x,floor+1,r,3,0,0,Math.PI*2);ctx.fill()
+}
+function drawMonk(x,t){
+  groundShadow(x,24);
+  if(t<0){
+    ctx.save();ctx.translate(x,0);ctx.scale(-1,1);
+    ctx.drawImage(images.idle,-20,floor-119,40,119);
+    ctx.restore()
+  }else{
+    const sheet=images.monk,w=sheet.width/4;
+    const frame=Math.floor(t*11)%4;
+    const screenWidth=Math.round(119*w/sheet.height);
+    ctx.drawImage(sheet,w*frame,0,w,sheet.height,Math.round(x-screenWidth/2),floor-119,screenWidth,119)
+  }
+}
+function draw(t){
+  const {motion,age}=poseAt(t),clip=petrovClips[motion];
+  const frame=Math.floor(age*clip.fps+1e-6)%clip.frames;
+  const scene=mode==='sequence',grab=mode==='grab';
+  const x=scene?80+56*smooth(t/2)+19*smooth((t-2)/2):grab?146:192;
+  const travel=scene?Math.min(t,2)*60+Math.max(0,t-2)*180-(x-80):t*(motion==='walk'?60:180);
+  const offset=Math.round(275+travel+scroll)%1080;
+  for(let left=-offset;left<canvas.width;left+=1080)ctx.drawImage(images.bg,left,floor-298,1080,360);
+  if(scene||grab){
+    const gap=scene?215-60*Math.min(t,1.6)-38*smooth((t-1.6)/2.47)+135*smooth((t-4.13)/.87):101-20*Math.sin(t/.6*Math.PI);
+    drawMonk(Math.round(x+gap),scene?t-1.6:t+.07)
+  }
+  groundShadow(x,24);
+  drawPetrov(ctx,images,motion,frame,x,floor-2);
+  if(scene){
+    for(let i=0;i<3;i++){
+      const a=t-2.25-i*.8;
+      if(a>0&&a<1.1)drawPetrovPaper(ctx,x-16-a*157,floor-72-60*a+97*a*a+6*Math.sin(a*12),a*6-.35)
+    }
+  }
+  readout.textContent=titles[motion]+' · кадр '+(frame+1)+' из '+clip.frames;
+  progress.value=Math.round(t*1000)
+}
+function tick(now){
+  if(previous&&playing){
+    elapsed+=Math.min(.08,(now-previous)/1000)*rate;
+    if(elapsed>=duration()){
+      elapsed-=duration();
+      if(mode!=='sequence')scroll=(scroll+duration()*(mode==='walk'?60:180))%1080;
+    }
+  }
+  previous=now;
+  draw(elapsed);requestAnimationFrame(tick)
+}
+function pause(value){
+  playing=!value;
+  toggle.textContent=playing?'Пауза':'Продолжить'
+}
+function step(dir){
+  pause(true);
+  const t=dir<0?(elapsed+duration()-.0001)%duration():elapsed;
+  const {motion,age}=poseAt(t);
+  const fps=petrovClips[motion].fps;
+  const next=t-age+(Math.floor(age*fps+.000001)+(dir>0?1:0))/fps;
+  elapsed=Math.round(next*100000)/100000%duration()
+}
+for(const button of controls)button.onclick=()=>{
+  mode=button.dataset.mode;
+  for(const item of controls)item.setAttribute('aria-pressed',String(item===button));
+  progress.max=Math.round(1000*duration())-1;elapsed=0;scroll=0;pause(false)
+};
+toggle.onclick=()=>pause(playing);
+slow.onclick=()=>{rate=rate===1?.25:1;slow.setAttribute('aria-pressed',String(rate!==1))};
+document.getElementById('before').onclick=()=>step(-1);
+document.getElementById('after').onclick=()=>step(1);
+progress.oninput=()=>{pause(true);elapsed=Number(progress.value)/1000};
+document.addEventListener('keydown',e=>{
+  if(e.target===progress||e.target.tagName==='BUTTON'&&e.code==='Space')return;
+  if(e.code==='Space'){e.preventDefault();pause(playing)}
+  if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();step(e.code==='ArrowLeft'?-1:1)}
+});
+const files={walk:'petrov-walk-cycle',run:'petrov-run-cycle',grab:'petrov-grab-cycle',bg:'sheremetyevo',idle:'monk-idle',monk:'run-cycle'};
+Promise.all(Object.entries(files).map(async([key,name])=>{
+ const image=new Image();image.src='art/'+name+'.png';await image.decode();images[key]=image
+})).then(()=>requestAnimationFrame(tick)).catch(()=>readout.textContent='Не удалось загрузить спрайты');
+</script>
+</html>

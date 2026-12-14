@@ -10,11 +10,16 @@ const courses=[
 ].map(s=>s.split(' '));
 const cues={red:'Объятия! Прыжок ↑ или подкат ↓',glass:'Бутылка! Чаша Z',photo:'«Все поближе!» Подкат ↓'};
 let state='loading',level=0,time=0,hp=3,water=1,action='run',remaining=0,inv=0,notice='',noticeTime=0,last=0;
-let width=800;
+let width=800,gatePreview=false;
 function resizeField(){
  const canvas=$('game'), bounds=canvas.getBoundingClientRect();
  width=Math.max(200,Math.round(360*bounds.width/Math.max(1,bounds.height)));
+ if(gatePreview)width=Math.min(width,gateWidth);
  if(canvas.width!==width)canvas.width=width;
+ if(gatePreview){
+  if(time===0&&!gateFinal&&playerX===gateStart)stageGate();
+  else camera=gateCamera()
+ }
 }
 new ResizeObserver(resizeField).observe($('game'));
 const ground=298, speed=184;
@@ -26,6 +31,7 @@ let jumpsUsed=0, flipElapsed=0, flipDuration=0, flipDirection=1;
 const held=new Map(), cycles={};
 const size={mala:119,idle:119,run:119,jump:96,slide:83,parry:119,drink:119,red:111,thrower:94};
 const devMode=new URLSearchParams(location.search).get('dev')==='1';
+files.gate='delhi-gate';
 let devInvincible=false;
 const ricePerCharge=8, auraDuration=4, malaDrawDuration=1.36, malaReturnDuration=.69;
 const checkpointKey='atisha-checkpoint-v2';
@@ -114,10 +120,11 @@ function direction(){return Math.sign([...held.values()].reduce((a,b)=>a+b,0))}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function line(x,y,X,Y,c,w=1){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke()}
 function scenery(){
+ if(gatePreview){drawBoardingGate();return}
  const bg=[art.market,art.redSquare,art.terminal][level];
  const backdropHeight=level===2?360:ground;
  const w=Math.round(bg.width*backdropHeight/bg.height);
- const offset=(camera*.46)%w;
+ const offset=((camera*.46)%w+w)%w;
  for(let x=-offset;x<width;x+=w)ctx.drawImage(bg,Math.round(x),0,w+1,backdropHeight);
  if(level===2)return;
  rect(0,ground,width,62,'#777175');rect(0,ground,width,4,'#969296');
@@ -159,12 +166,16 @@ const baggageKnockout = new Audio('audio/73750_1015240.mp3');
 baggageKnockout.preload = 'auto';
 const baggageHit = new Audio('audio/uoh.mp3');
 baggageHit.preload = 'auto';
+const petrovCaptureSound=new Audio('audio/cartoon-running-sound-effect.mp3');
+petrovCaptureSound.preload='auto';
+const petrovPenSound=new Audio('audio/eralash-konec.mp3');
+petrovPenSound.preload='auto';
 const waterDrink=new Audio('audio/water-drink.mp3');
 waterDrink.preload='auto';
 const auraSound=new Audio('audio/mala-aura.mp3');
 auraSound.preload='auto';
 auraSound.loop=true;
-const effects=[shockHit,shockKnockout,puddlePlunge,fatalBaton,batonHit,bottleParry,bottleHit,bottleKnockout,embraceHit,embraceKnockout,ricePickup,baggageKnockout,baggageHit,waterDrink,auraSound];
+const effects=[shockHit,shockKnockout,puddlePlunge,fatalBaton,batonHit,bottleParry,bottleHit,bottleKnockout,embraceHit,embraceKnockout,ricePickup,baggageKnockout,baggageHit,petrovCaptureSound,petrovPenSound,waterDrink,auraSound];
 const effectGains=new Map([[shockHit,shockHitGain],[shockKnockout,.7],[fatalBaton,fatalBatonGain],[batonHit,.64],[embraceKnockout,.5],[bottleHit,.5],[bottleKnockout,.4],[baggageKnockout,.5],[waterDrink,.5],[auraSound,.5]]);
 const soundRange=$('soundRange'),soundPanel=$('soundPanel'),soundButton=$('soundButton');
 const volumeKey='atisha-volume';
@@ -232,6 +243,7 @@ function message(s,t=1){notice=s;noticeTime=t}
 function panel(s,h,p,b){state=s;$('card').hidden=false;$('title').textContent=h;$('desc').textContent=p;$('go').textContent=b}
 let knockout=null; kissLayer.style.display='none';
 function enterLevel(n){
+ pursuer=null;
  clearAura();
  if(n!==1 && n!==2){begin(n);return}
  state='story';
@@ -240,19 +252,32 @@ function enterLevel(n){
  if(n===2)playStoryIntro(()=>begin(n),null,airportBeats,'Бежать!','Нежданная встреча');
  else playStoryIntro(()=>begin(n),null,petrovBeats,'На площадь','Звонок Петрова');
 }
-function begin(n){
+function begin(n,atGate=false){
+ gatePreview=atGate;
+ $('game').style.objectFit=atGate?'contain':'';
+ resizeField();
  if(knockout?.baggage)baggageKnockout.pause();
+ if(knockout?.petrov){
+  petrovCaptureSound.pause();
+  petrovPenSound.pause();
+ }
  knockout=null; kissLayer.style.display='none';
  rice=checkpoint.rice;clearAura();
  level=n;time=0;hp=3;water=1;inv=0;remaining=0;action='run';
  playerX=90;camera=0;facing=1;walkDistance=0;moving=false;altitude=0;vertical=0;onFloor=true;jumpsUsed=0;flipDuration=0;held.clear();shots=[];
  let throwerVariant=0, guestVariant=n;
- actors=courses[n].map((kind,i)=>({kind,skin:kind==='thrower'?throwerVariant++%3:guestVariant++%5,home:640+i*450,x:640+i*450,phase:i,face:1,fired:0,hit:false}));
+ actors=(atGate?[]:courses[n]).map((kind,i)=>({kind,skin:kind==='thrower'?throwerVariant++%3:guestVariant++%5,home:640+i*450,x:640+i*450,phase:i,face:1,fired:0,hit:false}));
  catchStarted=-1;
+ pursuer=null;
  belts=[];
- endX=actors.at(-1).home+430;
+ if(!atGate)endX=actors.at(-1).home+430;
  puddles=actors.map((a,i)=>({x:a.home-250,w:110+level*22+(i%2)*16}));
- if(level===2){
+ if(atGate){
+  resetGateThrow();
+  stageGate();
+  streetRiceTotal=0;
+  message('Отбейте лист чашей · Z',2.4);
+ }else if(level===2){
   puddles=[];
   let start=390;
   actors.forEach((actor,i)=>{
@@ -266,11 +291,17 @@ function begin(n){
   puddles.push(...finalGroup);
   for(let i=0;i<puddles.length;i+=3)belts.push(terminalBelt(puddles.slice(i,i+3),i/3));
   endX=finalGroup[2].x+finalGroup[2].w+220;
+  startChase();
+  camera=-54;
  }
  surfaces=belts.flatMap(beltSurfaces);
- bowls=placeRice();
+ bowls=atGate?[]:placeRice();
  wetUntil=0;splash=null;
- state='play';$('card').hidden=true;$('location').textContent=levels[n];message(rice>=ricePerCharge?'C — защита на '+auraDuration+' сек.':'← →  Ходьба     ↑  Прыжок',3);hud()
+ state='play';$('card').hidden=true;$('location').textContent=levels[n];
+ if(atGate)$('location').textContent=gateTitle;
+ else if(pursuer)message('Петров за спиной!  Беги →',2);
+ else message(rice>=ricePerCharge?'C — защита на '+auraDuration+' сек.':'← →  Ходьба     ↑  Прыжок',3);
+ hud()
 }
 function hud(){
  $('hearts').innerHTML='♥'.repeat(Math.floor(hp))+(hp%1?'<span style="display:inline-block;position:relative">♡<span style="position:absolute;inset:0;clip-path:inset(0 50% 0 0)">♥</span></span>':'')+'♡'.repeat(Math.floor(3-hp));
@@ -297,7 +328,7 @@ function animateBottle(){
  $('waterBottle').classList.toggle('empty',row===14)
 }
 function act(a){
- if(state!=='play')return;
+ if(state!=='play'||gatePreview&&gateHeld())return;
  if(a==='mala'){
   if(auraRemaining>0)return;
   if(rice<ricePerCharge){message('Для чёток нужно '+ricePerCharge+' плошек');return}
@@ -334,7 +365,7 @@ function pause(){
  held.clear();
  if(state==='play'){
   auraSound.pause();
-  panel('pause','Пауза',levels[level],'Продолжить')
+  panel('pause','Пауза',gatePreview?gateTitle:levels[level],'Продолжить')
  }else if(state==='pause'){
   state='play';$('card').hidden=true;
   if(auraRemaining>0)auraSound.play().catch(()=>{})
@@ -343,6 +374,11 @@ function pause(){
 function proceed(){
  audioStart();
  if(state==='pause')pause();
+ else if(gatePreview&&(state==='lost'||devMode&&state==='win')){
+  const standalone=gateFinal?.standalone;
+  begin(level,true);
+  if(standalone)startGateFinal(true)
+ }
  else if(state==='lost')begin(level);
  else if(state==='intro'||state==='win'){
   if(checkpoint.level===0)playStoryIntro(()=>begin(0),()=>tone(92));
@@ -363,6 +399,14 @@ for(const button of document.querySelectorAll('[data-dir]')){
  button.onlostpointercapture=e=>held.delete(e.pointerId);
 }
 function finishDefeat(){
+ if(gatePreview){
+  panel('lost','Предписание вручено','«Получили? Вот теперь распишитесь».','Попробовать ещё');
+  return
+ }
+ if(knockout?.petrov){
+  panel('lost','Догнал!','«Ну вот. А говорили, что опаздываете».','Попробовать ещё');
+  return
+ }
  if(knockout?.baggage){
   panel('lost','Багаж принят!','Атиша отправился в багажное отделение.','Попробовать ещё');
   return
@@ -385,6 +429,7 @@ function startBaggageKnockout(belt){
 }
 function hurt(attacker,shot,damage=1){
  if(devInvincible||hp<=0||(damage===1&&(inv||auraRemaining>0)))return;
+ if(pursuer)pursuer.sprintUntil=time+.85;
  hp=Math.max(0,hp-damage);inv=1.35;
  const fatalPuddle=hp===0&&level<2&&damage===.5&&splash?.contact;
  if(shot&&level===2){
@@ -432,6 +477,7 @@ function hurt(attacker,shot,damage=1){
  }else finishDefeat()
 }
 function updateKnockout(dt){
+ if(knockout.petrov){updatePetrovEnding(dt);return}
  if(knockout.baggage){
   const fall=knockout.baggage;
   knockout.elapsed+=dt;
@@ -649,12 +695,14 @@ function drawPuddles(){
 function update(dt){
  updateMala(dt);time+=dt;remaining=Math.max(0,remaining-dt);if(!remaining)action='run';
  inv=Math.max(0,inv-dt);noticeTime-=dt;
+ if(gatePreview&&gateHeld()){updateGateGrab();return}
  const sliding=action==='slide';
  const dir=sliding?facing:direction();if(dir)facing=dir;
  for(const b of belts)moveBags(b,time);
  const riding=onFloor&&surfaceAt(playerX);
  const prevX=playerX;
- playerX=Math.max(0,Math.min(endX,playerX+(riding?riding.speed*dt:0)+dir*(sliding?speed*1.35:speed)*(time<wetUntil?.65:1)*dt));
+ playerX=Math.max(gatePreview?gateMargin:0,Math.min(endX,playerX+(riding?riding.speed*dt:0)+dir*(sliding?speed*1.35:speed)*(time<wetUntil?.65:1)*dt));
+ if(pursuer&&!devInvincible)playerX=Math.max(playerX,Math.min(prevX,pursuer.x+68));
  let platform=surfaceAt(playerX);
  if(platform&&altitude<platform.height){
   playerX=prevX<platform.left?platform.left-.01:platform.right+.01;
@@ -662,10 +710,16 @@ function update(dt){
  }
  const floor=platform?.height??0;
  moving=!!dir&&playerX!==prevX;walkDistance+=Math.abs(playerX-prevX);
- camera=Math.max(0,Math.min(endX-width*.76,playerX-width*.35));
+ const follow=pursuer?Math.min(width*.47,Math.max(207,width*.35)):width*.35;
+ camera=gatePreview?gateCamera():Math.max(pursuer?-54:0,Math.min(endX-width*.76,playerX-follow));
  altitude+=vertical*dt-gravity*dt*dt/2;vertical-=gravity*dt;
  if(flipDuration){flipElapsed+=dt;if(flipElapsed>=flipDuration)flipDuration=0}
  if(altitude<=floor){altitude=floor;vertical=0;onFloor=true;jumpsUsed=0;flipDuration=0}else onFloor=false;
+ if(gatePreview){
+  if(gateFinal)updateGateFinal(dt);
+  else updateGateThrow(dt);
+  return
+ }
  const puddle=(level===2?floor===beltHeight&&altitude<beltHeight+34:onFloor)&&puddles.find(p=>playerX>=(p.clipLeft??p.x)&&playerX<=(p.clipRight??(p.x+p.w)));
  if(puddle&&puddle!==splash?.contact){
   if(level===2){
@@ -746,20 +800,32 @@ function update(dt){
  }
  shots=shots.filter(s=>s.life>0);
  if(state!=='play')return;
- if(playerX>=endX){state='leaving';held.clear();facing=1;moving=true;action='run';flipDuration=0}
+ if(!gatePreview&&playerX>=endX){state='leaving';held.clear();facing=1;moving=true;action='run';flipDuration=0}
+ else if(pursuer)updateChase(dt)
+}
+function playGateStory(){
+ clearAura();
+ held.clear();
+ state='story';
+ $('card').hidden=true;
+ playStoryIntro(()=>{
+  if(!devMode)checkpoint={level:2,rice};
+  begin(2,true)
+ },null,gateBeats,'На арену','Последний вызов на рейс в Дели')
+}
+function previewGateStory(){
+ begin(2,true);
+ playGateStory()
 }
 function leaveStreet(dt){
+ if(pursuer)movePetrov(pursuer,dt,138,playerX-76);
  updateMala(dt);time+=dt;playerX+=speed*dt;walkDistance+=speed*dt;
  vertical-=gravity*dt;altitude=Math.max(0,altitude+vertical*dt);onFloor=altitude===0;
  if(playerX-camera<width+65)return;
  if(level<levels.length-1){
   saveCheckpoint(level+1,rice);
   enterLevel(level+1)
- }else{
-  clearAura();
-  saveCheckpoint(0,0);
-  panel('win','В аэропорту Шереметьево','В терминале собрано '+(streetRiceTotal-bowls.length)+' из '+streetRiceTotal+' плошек риса.','Сыграть ещё')
- }
+ }else playGateStory()
 }
 
 // Interior of the horizontal bottle in monk-drink.png (168 × 225), excluding fingers.
@@ -792,7 +858,12 @@ function character(k,x,bottom,height,flip,phase,walking,rotation=0){
 }
 function render(){
  animateBottle();
- ctx.imageSmoothingEnabled=false;scenery();
+ ctx.imageSmoothingEnabled=false;
+ if(knockout?.petrov){
+  drawCaptureScene();
+  return
+ }
+ scenery();
  if(state==='intro'||state==='loading'){sprite('run',width*.72,ground,128);return}
  drawPuddles();drawRice();
 
@@ -842,6 +913,7 @@ function render(){
  }else character(skin,x,ground,size[k],flip,a.phase,!attacking)
  }
  for(const s of shots){if(s.spark)drawBowlSpark(ctx,s.spark.x-camera,ground-s.spark.h,time-s.spark.at);ctx.save();ctx.translate(s.x-camera,ground-s.h);if(level===2){drawShock(ctx,s.v,time);ctx.restore();continue}if(level===1){drawBaton(ctx,time*8*Math.sign(s.v));ctx.restore();continue}ctx.rotate(time*6);rect(-4,-5,9,16,'#633311');rect(-2,-12,4,8,'#84491f');rect(-2,-14,5,3,'#c5a356');rect(-4,1,9,6,'#f3d9a1');ctx.restore()}
+ if(pursuer&&!knockout)drawChase();
  if(knockout){drawKnockout();return}
  const usingMala=auraRemaining>0||malaReturnRemaining>0;
  const pose=usingMala?'mala':action==='run'?(!onFloor?'jump':moving?'run':'idle'):action;
@@ -855,7 +927,7 @@ function render(){
  }
  if(level===2&&splash&&time-splash.at<stumbleDuration){
   drawStumble(ctx,art,monkX,monkFeet,splash.dir,time-splash.at)
- }else if(state==='leaving'||action==='drink'||auraRemaining>0||!inv||Math.floor(inv*12)%2===0){
+ }else if(!(gatePreview&&gateHeld())&&(state==='leaving'||action==='drink'||auraRemaining>0||!inv||Math.floor(inv*12)%2===0)){
   if(usingMala){
    const stride=onFloor&&moving?2*(1-rise)*Math.abs(Math.sin(walkDistance/9)):0;
    const elapsed=auraAge*(malaDrawDuration+auraDuration)/auraDuration+(malaReturnRemaining>0 ? malaReturnDuration-malaReturnRemaining : 0);
@@ -880,7 +952,7 @@ function render(){
  let glassWarning=shots.some(s=>!s.reflected&&Math.abs(s.x-playerX)<170&&(playerX-s.x)*s.v>0);
  let caption=noticeTime>0?notice:glassWarning?(level===2?'Разряд!':level===1?'Дубинка! Чаша Z':cues.glass):near?cues[near.kind]:'';
  if(caption){ctx.font='bold 16px system-ui';let w=Math.min(width-24,ctx.measureText(caption).width);rect(width/2-w/2-12,42,w+24,29,'#251a32');ctx.fillStyle='#ffdb9d';ctx.textAlign='center';ctx.fillText(caption,width/2,62,width-24)}
- rect(0,0,width*playerX/endX,3,'#ffc980')
+ if(!gatePreview)rect(0,0,width*playerX/endX,3,'#ffc980')
 }
 function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(state==='play')update(dt);else if(state==='leaving')leaveStreet(dt);else if(state==='knockout')updateKnockout(dt);render();requestAnimationFrame(frame)}
 function loadSprite(target,key,file){
@@ -893,6 +965,7 @@ function loadSprite(target,key,file){
 }
 const walkKeys=['throw','throw1','throw2','fall','fall1','fall2','guard-walk','guard-fire','guard-zap','monk-shock','monk-bars','monk-baggage','patrol','patrol-walk','patrol-salute','flip','run','red','red1','red2','red3','red4','thrower','thrower1','thrower2'];
 Promise.all([
+ ...Object.keys(petrovClips).map(key=>loadSprite(petrovImages,key,'petrov-'+key+'-cycle')),
  ...Object.entries(files).map(([key,file])=>loadSprite(art,key,file)),
  ...walkKeys.map(key=>loadSprite(cycles,key,key+'-cycle'))
 ]).then(()=>{
@@ -903,7 +976,16 @@ Promise.all([
  $('go').disabled=false;$('go').textContent=checkpoint.level?'Продолжить':'Начать игру';
  $('riceGoal').textContent=ricePerCharge;
  $('auraSeconds').textContent=auraDuration;
- hud();requestAnimationFrame(frame)
+ hud();
+ if(devMode&&new URLSearchParams(location.search).get('scene')==='B17'){
+  $('opening').close();
+  previewGateStory()
+ }else if(devMode&&new URLSearchParams(location.search).get('arena')==='B17'){
+  $('opening').close();
+  begin(2,true);
+  if(new URLSearchParams(location.search).get('phase')==='2')startGateFinal(true)
+ }
+ requestAnimationFrame(frame)
 }).catch(error=>{$('desc').textContent='Не удалось загрузить спрайт '+error.message+'. Проверьте папку art.'});
 
 
@@ -942,6 +1024,43 @@ if(devMode){
  }
  toggle.onclick=()=>{devInvincible=!devInvincible;showInvincibility();toggle.blur()};
  showInvincibility();bar.append(toggle);
+ const gateStoryButton=document.createElement('button');
+ gateStoryButton.textContent='Сцена B17';
+ gateStoryButton.onclick=()=>{
+  if(state==='loading')return;
+  gateStoryButton.blur();
+  previewGateStory()
+ };
+ bar.append(gateStoryButton);
+ const gateButton=document.createElement('button');
+ gateButton.textContent='Арена B17';
+ gateButton.onclick=()=>{
+  if(state==='loading')return;
+  begin(2,true);
+  gateButton.blur()
+ };
+ bar.append(gateButton);
+ const rushButton=document.createElement('button');
+ rushButton.textContent='Рывки Петрова';
+ rushButton.onclick=()=>{
+  if(state==='loading')return;
+  audioStart();
+  begin(2,true);
+  startGateFinal(true);
+  rushButton.blur()
+ };
+ bar.append(rushButton);
+ const capturePreview=document.createElement('button');
+ capturePreview.textContent='Догнал Петров';
+ capturePreview.onclick=()=>{
+  if(state==='loading')return;
+  begin(2);
+  playerX=161;
+  pursuer.x=81;
+  catchMonk();
+  capturePreview.blur()
+ };
+ bar.append(capturePreview);
  const preview=document.createElement('button');
  preview.textContent='Падение в лужу';
  preview.onclick=()=>{
