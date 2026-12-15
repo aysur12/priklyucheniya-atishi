@@ -5,10 +5,15 @@ let gateStart=208,gateOfficer=604;
 let gateThrow;
 let gateFinal=null;
 const gatePatience=3;
+const gateRushes=3;
 
 function resetGateThrow(){
   gateFinal=null;
   gateThrow={start:1,patience:gatePatience,paper:null,hitAt:null};
+  const portrait=$('gatePortrait').getContext('2d');
+  portrait.clearRect(0,0,64,64);
+  portrait.drawImage(petrovImages.walk,111,12,64,64,0,0,64,64);
+  updateGateMeter(true)
 }
 
 function stageGate(){
@@ -44,6 +49,7 @@ function updateGateThrow(dt){
     p.h=p.fromH+(105-p.fromH)*u+15*Math.sin(Math.PI*u);
     if(u>=1){
       g.patience--;
+      updateGateMeter();
       g.hitAt=time;
       g.paper=null;
       g.start=time+1.05;
@@ -102,13 +108,22 @@ function drawGateThrow(){
   }
 }
 
-function drawGatePatience(){
-  const x=Math.round(width/2);
-  rect(x-84,7,168,31,'#211627ed');
-  ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffdfab';
-  ctx.fillText(gateFinal?'Рывки Петрова':'Терпение Петрова',x,23);
-  for(let i=0;i<gatePatience;i++){
-    rect(x-75+i*51,28,48,5,i<(gateFinal?.left??gateThrow.patience)?'#ff785e':'#654354')
+function updateGateMeter(reset=false){
+  const meter=$('gateMeter'),segments=$('gateSegments');
+  const total=gateFinal?gateRushes:gatePatience;
+  const left=gateFinal?.left??gateThrow.patience;
+  if(reset){
+    meter.classList.toggle('rush',!!gateFinal);
+    $('gateLabel').textContent=gateFinal?'Рывки Петрова':'Терпение Петрова';
+    meter.setAttribute('aria-valuemax',total);
+    segments.replaceChildren(...Array.from({length:total},()=>document.createElement('i')))
+  }
+  meter.setAttribute('aria-valuenow',left);
+  $('gateCount').textContent=left+'/'+total;
+  for(let i=0;i<total;i++){
+    const segment=segments.children[i];
+    segment.classList.toggle('full',i<left);
+    segment.classList.toggle('spent',!reset&&i===left)
   }
 }
 
@@ -152,6 +167,5 @@ function drawBoardingGate(){
  shadow(gateOfficer,27,.45);
  if(gateFinal)drawGateFinal();
  else drawGateThrow();
- ctx.restore();
- drawGatePatience()
+ ctx.restore()
 }

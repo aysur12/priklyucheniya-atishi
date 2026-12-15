@@ -175,8 +175,15 @@ waterDrink.preload='auto';
 const auraSound=new Audio('audio/mala-aura.mp3');
 auraSound.preload='auto';
 auraSound.loop=true;
-const effects=[shockHit,shockKnockout,puddlePlunge,fatalBaton,batonHit,bottleParry,bottleHit,bottleKnockout,embraceHit,embraceKnockout,ricePickup,baggageKnockout,baggageHit,petrovCaptureSound,petrovPenSound,waterDrink,auraSound];
+const paradeSong=new Audio('audio/parade.mp3');
+paradeSong.preload='auto';
+const finaleSong=new Audio('audio/finale.mp3');
+finaleSong.preload='auto';
+const effects=[shockHit,shockKnockout,puddlePlunge,fatalBaton,batonHit,bottleParry,bottleHit,bottleKnockout,embraceHit,embraceKnockout,ricePickup,baggageKnockout,baggageHit,petrovCaptureSound,petrovPenSound,waterDrink,auraSound,paradeSong];
 const effectGains=new Map([[shockHit,shockHitGain],[shockKnockout,.7],[fatalBaton,fatalBatonGain],[batonHit,.64],[embraceKnockout,.5],[bottleHit,.5],[bottleKnockout,.4],[baggageKnockout,.5],[waterDrink,.5],[auraSound,.5]]);
+effectGains.set(paradeSong,.5);
+effects.push(finaleSong);
+effectGains.set(finaleSong,.5);
 const soundRange=$('soundRange'),soundPanel=$('soundPanel'),soundButton=$('soundButton');
 const volumeKey='atisha-volume';
 let sound,masterGain;
@@ -254,6 +261,7 @@ function enterLevel(n){
 }
 function begin(n,atGate=false){
  gatePreview=atGate;
+ $('gateMeter').hidden=!atGate;
  $('game').style.objectFit=atGate?'contain':'';
  resizeField();
  if(knockout?.baggage)baggageKnockout.pause();
@@ -400,7 +408,7 @@ for(const button of document.querySelectorAll('[data-dir]')){
 }
 function finishDefeat(){
  if(gatePreview){
-  panel('lost','Предписание вручено','«Получили? Вот теперь распишитесь».','Попробовать ещё');
+  playGateDefeat();
   return
  }
  if(knockout?.petrov){
@@ -951,10 +959,60 @@ function render(){
  let near=actors.find(a=>!a.hit&&Math.abs(a.x-playerX)<160&&cues[a.kind]);
  let glassWarning=shots.some(s=>!s.reflected&&Math.abs(s.x-playerX)<170&&(playerX-s.x)*s.v>0);
  let caption=noticeTime>0?notice:glassWarning?(level===2?'Разряд!':level===1?'Дубинка! Чаша Z':cues.glass):near?cues[near.kind]:'';
- if(caption){ctx.font='bold 16px system-ui';let w=Math.min(width-24,ctx.measureText(caption).width);rect(width/2-w/2-12,42,w+24,29,'#251a32');ctx.fillStyle='#ffdb9d';ctx.textAlign='center';ctx.fillText(caption,width/2,62,width-24)}
+ if(caption){
+  const y=gatePreview?7:42;
+  ctx.font='bold 16px system-ui';
+  const w=Math.min(width-24,ctx.measureText(caption).width);
+  rect(width/2-w/2-12,y,w+24,29,'#251a32');
+  ctx.fillStyle='#ffdb9d';ctx.textAlign='center';ctx.fillText(caption,width/2,y+20,width-24)
+ }
  if(!gatePreview)rect(0,0,width*playerX/endX,3,'#ffc980')
 }
-function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(state==='play')update(dt);else if(state==='leaving')leaveStreet(dt);else if(state==='knockout')updateKnockout(dt);render();requestAnimationFrame(frame)}
+let victory;
+function previewGateVictory(waitForSound=false){
+ begin(2,true);
+ startGateFinal();
+ time=12;
+ gateFinal.left=0;
+ updateGateMeter(true);
+ gatePose('dizzy',59);
+ gateFinal.at=time-1.45;
+ gateOfficer=gateMargin;
+ playerX=Math.min(355,Math.round(width*.65));
+ camera=gateCamera();
+ facing=-1;
+ noticeTime=0;
+ render();
+ showGateVictory(waitForSound)
+}
+function showGateVictory(preview=false){
+ state='victory';
+ held.clear();
+ clearAura();
+ if(!victory){
+  victory=victoryPlayer({
+   dialog:$('victory'),
+   assets:{face:cycles['monk-bars'],walk:petrovImages.walk},
+   song:finaleSong,
+   finish:()=>{
+    state='win';
+    proceed()
+   }
+  })
+ }
+ if(preview)victory.preview();
+ else victory.play()
+}
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);
+ last=now;
+ if(state==='play')update(dt);
+ else if(state==='leaving')leaveStreet(dt);
+ else if(state==='knockout')updateKnockout(dt);
+ if(state==='parade')updateGateDefeat(dt);
+ else if(state!=='victory')render();
+ requestAnimationFrame(frame)
+}
 function loadSprite(target,key,file){
  return new Promise((resolve,reject)=>{
   const image=new Image();
@@ -977,7 +1035,16 @@ Promise.all([
  $('riceGoal').textContent=ricePerCharge;
  $('auraSeconds').textContent=auraDuration;
  hud();
- if(devMode&&new URLSearchParams(location.search).get('scene')==='B17'){
+ if(devMode&&new URLSearchParams(location.search).get('scene')==='victory'){
+  $('opening').close();
+  previewGateVictory(true)
+ }else if(devMode&&new URLSearchParams(location.search).get('scene')==='defeat'){
+  $('opening').close();
+  // A direct link needs one user gesture before the browser permits music.
+  $('paradeStart').hidden=false;
+  $('paradeSkip').hidden=true;
+  paradeDialog.showModal()
+ }else if(devMode&&new URLSearchParams(location.search).get('scene')==='B17'){
   $('opening').close();
   previewGateStory()
  }else if(devMode&&new URLSearchParams(location.search).get('arena')==='B17'){
@@ -1050,6 +1117,21 @@ if(devMode){
   rushButton.blur()
  };
  bar.append(rushButton);
+ const defeatButton=document.createElement('button');
+ defeatButton.textContent='Поражение B17';
+ defeatButton.onclick=()=>{
+  if(state==='loading')return;
+  audioStart();
+  previewGateDefeat()
+ };
+ bar.append(defeatButton);
+ const victoryButton=document.createElement('button');
+ victoryButton.textContent='Победа B17';
+ victoryButton.onclick=()=>{
+  if(state==='loading')return;
+  previewGateVictory()
+ };
+ bar.append(victoryButton);
  const capturePreview=document.createElement('button');
  capturePreview.textContent='Догнал Петров';
  capturePreview.onclick=()=>{

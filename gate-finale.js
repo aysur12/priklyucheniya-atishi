@@ -1,6 +1,7 @@
 // B17, phase two. Use the simulation clock so the whole throw pauses together.
 function startGateFinal(standalone=false){
-  gateFinal={mode:'cuffs',at:time,started:time,folderX:gateOfficer,dir:-1,left:3,frame:12,standalone};
+  gateFinal={mode:'cuffs',at:time,started:time,folderX:gateOfficer,dir:-1,left:gateRushes,frame:12,standalone};
+  updateGateMeter(true);
   endX=gateWidth-gateMargin;
   message('«Ну всё. По-хорошему не захотели».',1.85)
 }
@@ -67,8 +68,7 @@ function updateGateGrab(){
     if(t>=.62){
       altitude=0;
       if(!hp){
-        clearAura();
-        panel('lost','Догнал!','«А теперь, Эмиль Валерьевич, пройдёмте».','Попробовать ещё');
+        finishDefeat();
         return
       }
       inv=.85;
@@ -100,7 +100,7 @@ function updateGateFinal(dt){
       gatePose('charge',0)
     }
   }else if(g.mode==='charge'){
-    const pace=346+(3-g.left)*44;
+    const pace=346+(gateRushes-g.left)*44;
     gateOfficer=Math.max(gateMargin,Math.min(endX,gateOfficer+g.dir*pace*dt));
     g.frame=Math.floor(t*pace/12)%12;
     const gap=(playerX-gateOfficer)*g.dir;
@@ -111,6 +111,7 @@ function updateGateFinal(dt){
     if(gap<0)g.passed=true;
     if(gateOfficer===gateMargin||gateOfficer===endX){
       g.left--;
+      updateGateMeter();
       gatePose('dizzy',40);
       tone(124)
     }
@@ -122,7 +123,7 @@ function updateGateFinal(dt){
       else{
         clearAura();held.clear();
         if(!devMode)saveCheckpoint(0,0);
-        panel('win','Путь свободен!','Петров пересчитывает звёзды. Атиша успевает на рейс в Дели.',devMode?'Ещё раз':'Сыграть ещё')
+        showGateVictory()
       }
     }
   }
