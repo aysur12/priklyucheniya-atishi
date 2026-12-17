@@ -6,9 +6,9 @@ function drawSuitcase(c,sheet,x,y,width,variant,age=Infinity,dir=1){
 const stumbleDuration=1.35;
 const suitcaseCount=3;
 const suitcaseGap=180;
-function terminalBags(start,totalWidth){
- const w=totalWidth/suitcaseCount;
- return Array.from({length:suitcaseCount},(_,variant)=>({x:start+variant*(w+suitcaseGap),w,variant}))
+function terminalBags(start,totalWidth,count=suitcaseCount,gap=suitcaseGap){
+ const w=totalWidth/count;
+ return Array.from({length:count},(_,variant)=>({x:start+variant*(w+gap),w,variant}))
 }
 function drawStumble(c,art,x,y,dir,age){
  const trip=age<.18;
@@ -36,20 +36,22 @@ function beltSurfaces(b){
   {left:end,right:end+beltCoverWidth,height:beltCoverHeight,speed:0}
  ]
 }
-function terminalBelt(group,index=0){
+function terminalBelt(group,index=0,gap=suitcaseGap,speed){
  const left=group[0].x-115;
- const track=group.length*(group[0].w+suitcaseGap);
+ const track=group.length*(group[0].w+gap);
  const stage=Math.min(index,4);
- return {left,right:left+track+90,track,group,speed:-(54+stage*11),stage}
+ return {left,right:left+track+90,track,group,speed:speed??-(54+stage*11),stage}
 }
 const beltCoverInset=30;
 function moveBags(belt,t){
  const start=belt.left+beltCoverInset,end=belt.right-beltCoverInset;
- for(const bag of belt.group){
+ const count=belt.group.length;
+ for(let i=0;i<count;i++){
+  const bag=belt.group[i];
   const cycle=end-start+bag.w;
   // A case fully leaves the belt before it reappears at the feed end.
-  const offsets=[.12,.46-belt.stage*.016,.78];
-  const phase=cycle*offsets[bag.variant]+t*belt.speed;
+  const offset=count===3?[.12,.46-belt.stage*.016,.78][i]:(i+.12)/count;
+  const phase=cycle*offset+t*belt.speed;
   bag.x=start-bag.w+((phase%cycle)+cycle)%cycle;
   bag.clipLeft=Math.max(start,bag.x);
   bag.clipRight=Math.min(end,bag.x+bag.w)

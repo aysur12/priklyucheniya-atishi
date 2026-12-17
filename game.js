@@ -4,11 +4,6 @@ const ctx=$('game').getContext('2d');
 const art={}, files={bottleKnockout:'bottle-knockout',knockout:'kiss-knockout',malaAura:'mala-aura',rice:'rice-bowl',idle:'monk-idle',run:'monk-profile-v2',jump:'monk-jump-apex',slide:'monk-slide-v2',parry:'monk-bowl-parry',drink:'monk-drink',red:'hug',thrower:'old',thrower1:'old1',thrower2:'old2',market:'quiet-market',redSquare:'red-square',terminal:'sheremetyevo',hop:'monk-hop',bags:'terminal-bags'};
 let levels;
 gameLanguage.bind(()=>{levels=[tr('Улица Бебеля',"Bebel Street"),tr('Красная площадь',"Red Square"),tr('Аэропорт Шереметьево',"Sheremetyevo Airport")]});
-const courses=[
- 'red thrower red thrower red',
- 'thrower red thrower red thrower red',
- 'red thrower red thrower red thrower red'
-].map(s=>s.split(' '));
 let cues;
 gameLanguage.bind(()=>{cues={red:tr('Объятия! Прыжок ↑ или подкат ↓',"Hug! Jump ↑ or slide ↓"),glass:tr('Бутылка! Чаша Z',"Bottle! Bowl Z"),photo:tr('«Все поближе!» Подкат ↓',"“Everyone closer!” Slide ↓")}});
 let state='loading',level=0,time=0,hp=3,water=1,action='run',remaining=0,inv=0,notice=null,noticeTime=0,last=0;
@@ -70,26 +65,6 @@ function refreshMala(){
  $('malaCharge').classList.toggle('ready',charges>0||auraRemaining>0);
 }
 let bowls=[],streetRiceTotal=0,catchStarted=-1;
-function placeRice(){
- const layout=level===2?[[120,42],[160,42],[200,42]]:[[175,42],[219,42],[263,42]];
- actors.forEach((a,i)=>{
-  const pattern=a.kind==='red'?[[-160,92],[-112,171],[-64,201],[-16,166]]:[[65,44],[105,44]];
-  for(const [dx,h] of pattern)layout.push([a.home+dx,h]);
-  if(i===actors.length-1)layout.push([a.home+160,248]);
- });
- streetRiceTotal=layout.length;
- return layout.map(([x,h])=>{
-  for(const belt of belts){
-   const left=belt.left+beltCoverInset-beltCoverWidth;
-   const right=belt.right-beltCoverInset+beltCoverWidth;
-   if(x+20<left||x-20>right)continue;
-   x=x<(left+right)/2?left-28:right+28;
-   h=42;
-   break
-  }
-  return {x,h}
- })
-}
 function collectRice(){
  const reach=action==='slide'?48:onFloor?96:81;
  bowls=bowls.filter(b=>{
@@ -296,37 +271,28 @@ function begin(n,atGate=false){
  rice=checkpoint.rice;clearAura();
  level=n;time=0;hp=3;water=1;inv=0;remaining=0;action='run';
  playerX=90;camera=0;facing=1;walkDistance=0;moving=false;altitude=0;vertical=0;onFloor=true;jumpsUsed=0;flipDuration=0;held.clear();shots=[];
- let throwerVariant=0, guestVariant=n;
- actors=(atGate?[]:courses[n]).map((kind,i)=>({kind,skin:kind==='thrower'?throwerVariant++%3:guestVariant++%5,home:640+i*450,x:640+i*450,phase:i,face:1,fired:0,hit:false}));
  catchStarted=-1;
  pursuer=null;
- belts=[];
- if(!atGate)endX=actors.at(-1).home+430;
- puddles=actors.map((a,i)=>({x:a.home-250,w:110+level*22+(i%2)*16}));
  if(atGate){
+  actors=[];puddles=[];belts=[];bowls=[];
   resetGateThrow();
   stageGate();
   streetRiceTotal=0;
   message(()=>tr('Отбейте лист чашей · Z',"Deflect the paper with your bowl · Z"),2.4);
- }else if(level===2){
-  puddles=[];
-  let start=390;
-  actors.forEach((actor,i)=>{
-   const group=terminalBags(start,154+(i%2)*16);
-   puddles.push(...group);
-   const last=group[2];
-   actor.home=actor.x=last.x+last.w+740;
-   start=actor.home+740;
-  });
-  const finalGroup=terminalBags(start,178);
-  puddles.push(...finalGroup);
-  for(let i=0;i<puddles.length;i+=3)belts.push(terminalBelt(puddles.slice(i,i+3),i/3));
-  endX=finalGroup[2].x+finalGroup[2].w+220;
-  startChase();
-  camera=-54;
+ }else{
+  const course=buildCourse(n);
+  actors=course.actors;
+  puddles=course.puddles;
+  belts=course.belts;
+  bowls=course.bowls;
+  endX=course.endX;
+  streetRiceTotal=bowls.length;
+  if(level===2){
+   startChase();
+   camera=-54;
+  }
  }
  surfaces=belts.flatMap(beltSurfaces);
- bowls=atGate?[]:placeRice();
  wetUntil=0;splash=null;
  state='play';$('card').hidden=true;$('location').textContent=levels[n];
  if(atGate)$('location').textContent=gateTitle();
