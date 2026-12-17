@@ -14,8 +14,8 @@ function saluteFrame(age){return age<.14?0:age<.34?1:age<.53?2:3}
 function drawPass(context,x,y){
  context.save();context.font='bold 14px system-ui';context.textAlign='center';
  context.strokeStyle='#202335';context.lineWidth=4;context.lineJoin='round';
- context.strokeText('Проходите!',x,y);context.fillStyle='#fff4c9';
- context.fillText('Проходите!',x,y);context.restore()
+ context.strokeText(tr('Проходите!',"Go ahead!"),x,y);context.fillStyle='#fff4c9';
+ context.fillText(tr('Проходите!',"Go ahead!"),x,y);context.restore()
 }
 function drawShock(c,velocity,t){
  c.save();c.scale(Math.sign(velocity)||1,1);

@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Приключения Атиши</title><style>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title data-en="The Adventures of Atisha">Приключения Атиши</title><style>
 *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;align-content:center;background:#170f21;color:#fff4db;font:16px system-ui,sans-serif}main{width:min(1120px,100%);margin:auto;padding:16px}header,footer,.keys{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:12px}strong{font: bold 22px Georgia;color:#ffd692}button{cursor:pointer;background:#362439;color:#fff1d3;border:1px solid #806248;border-radius:6px;padding:10px 15px;font:bold 15px system-ui;touch-action:manipulation}button:hover,button:focus-visible{background:#63415a}section{position:relative;border:2px solid #967144;overflow:hidden;background:#362239}canvas{width:100%;display:block;image-rendering:pixelated}.card{position:absolute;inset:0;display:grid;align-content:center;justify-items:start;padding:5%;background:linear-gradient(90deg,#211227fa,#221627df 40%,transparent 80%)}.card[hidden]{display:none}h1{font:700 clamp(26px,5vw,68px)/1 Georgia;margin:0;color:#ffdd9e}p{max-width:31em;line-height:1.55}.go{background:#f2bb71;color:#321b26;border:0;padding:12px 24px}.go:hover{background:#ffd89d}footer{margin-top:12px;justify-content:space-between}.keys{gap:6px}#hud{font-weight:600;color:#ffdfa9}@media(max-width:650px){main{padding:5px}.card{padding:3%}p{font-size:13px;margin:6px 0;max-width:70%}button,.go{padding:6px 8px;font-size:13px}header{gap:4px}strong,#hud{font-size:14px}footer{margin-top:5px}}
 main{width:100%;height:100svh;display:flex;flex-direction:column;padding:8px}header,footer{flex:none}section{flex:1;min-height:145px}canvas{height:100%;width:100%}header{margin-bottom:6px}footer{margin-top:6px}.card{padding:4%}section:fullscreen{height:100vh;width:100vw}#full{margin-left:auto}@media(max-height:500px){main{padding:2px}header,footer{margin:0}button{padding:4px 8px}} .status{position:absolute;bottom:2%;display:flex;align-items:center;gap:7px;padding:4px 10px;border-radius:6px;color:#fff4d9;background:#241c28db;font-size:clamp(17px,2vw,24px);pointer-events:none}.status.left{left:1.5%}.status.right{right:1.5%}.status img{width:36px;height:29px;object-fit:contain;image-rendering:pixelated}#hearts{font-size:clamp(28px,3vw,42px);line-height:1;color:#ff7375;margin-right:5px}.card{z-index:1}.status{gap:clamp(7px,1vw,16px);padding:clamp(6px,1vh,13px) clamp(10px,1.4vw,24px);font-size:clamp(22px,2.4vw,38px)}#hearts{font-size:clamp(34px,4vw,62px)}.status svg{width:clamp(25px,2.6vw,40px);height:auto}.status img{width:clamp(45px,5vw,76px);height:auto}
 .go:focus-visible,.go:hover{color:#321b26;background:#ffd89d}
@@ -82,13 +82,13 @@ section:has(#gateMeter:not([hidden])){container:arena / size}
 #soundPanel{position:absolute;z-index:100;right:0;top:calc(100% + 6px);width:min(224px,85vw);padding:12px 15px;background:#302036;border:1px solid #987451;border-radius:9px;box-shadow:0 6px 20px #0007;font-size:14px}
 #soundValue{float:right;color:#ffd692;font-variant-numeric:tabular-nums}
 #soundRange{display:block;width:100%;margin:7px 0 0;height:26px;accent-color:#ffc877;cursor:pointer}
-@media(max-width:520px){header strong{flex-basis:100%}#soundPanel{position:fixed;top:auto;right:8px;margin-top:5px}}</style><main><header><strong>Приключения Атиши</strong><button id="full">На весь экран</button><div id="soundControl">
-<button id="soundButton" aria-label="Громкость звука" title="Громкость звука" aria-expanded="false" aria-controls="soundPanel">🔊</button>
+@media(max-width:520px){header strong{flex-basis:100%}#soundPanel{position:fixed;top:auto;right:8px;margin-top:5px}}</style><main><header><strong data-en="The Adventures of Atisha">Приключения Атиши</strong><button id="full" data-en="Full screen">На весь экран</button><div id="soundControl">
+<button id="soundButton" aria-label="Громкость звука" data-en-aria-label="Sound volume" title="Громкость звука" data-en-title="Sound volume" aria-expanded="false" aria-controls="soundPanel">🔊</button>
 <div id="soundPanel" hidden>
-<label for="soundRange">Громкость</label><output id="soundValue" for="soundRange"></output>
+<label for="soundRange" data-en="Volume">Громкость</label><output id="soundValue" for="soundRange"></output>
 <input id="soundRange" type="range" min="0" max="100" step="1" value="100">
 </div>
-</div><button id="pause">Пауза · P</button></header><section><canvas id="game" width="800" height="360" aria-label="Дорога в аэропорт Шереметьево"></canvas><svg id="kissLayer" aria-hidden="true" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none">
+</div><button id="pause" data-en="Pause · P">Пауза · P</button></header><section><canvas id="game" width="800" height="360" aria-label="Дорога в аэропорт Шереметьево" data-en-aria-label="The road to Sheremetyevo Airport"></canvas><svg id="kissLayer" aria-hidden="true" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none">
  <defs>
   <linearGradient id="lipInk" x2=".2" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ab2043"/><stop offset=".54" stop-color="#cf3150"/><stop offset="1" stop-color="#aa1b3d"/></linearGradient>
   <g id="lipPrint" fill="url(#lipInk)">
@@ -103,7 +103,7 @@ section:has(#gateMeter:not([hidden])){container:arena / size}
   <use href="#lipPrint" transform="translate(12 96) rotate(-70.47) scale(.74)"/>
  </g></g>
 </svg><div class="status left"><span id="hearts" role="img"></span>
- <svg id="waterBottle" aria-label="Вода" role="img" width="21" height="32" viewBox="0 0 14 22" shape-rendering="crispEdges">
+ <svg id="waterBottle" aria-label="Вода" data-en-aria-label="Water" role="img" width="21" height="32" viewBox="0 0 14 22" shape-rendering="crispEdges">
   <defs><clipPath id="bottleInside"><path d="M5 5h4v2h1v1h1v1h1v10h-1v1H3v-1H2V9h1V8h1V7h1z"/></clipPath></defs>
   <path fill="#b9d8e6" d="M4 3h6v3l3 3v11l-2 2H3l-2-2V9l3-3z"/>
   <path fill="#67768e" clip-path="url(#bottleInside)" d="M2 5h10v15H2z"/>
@@ -121,7 +121,7 @@ section:has(#gateMeter:not([hidden])){container:arena / size}
  <b id="waterCount"></b>
 </div>
 <div class="status right" aria-live="polite">
- <img src="art/rice-bowl.png" alt="Рис"><b id="riceCount"></b>
+ <img src="art/rice-bowl.png" alt="Рис" data-en-alt="Rice"><b id="riceCount"></b>
  <span id="malaCharge" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#e1ae70"><circle cx="12" cy="4" r="2.5"/><circle cx="6" cy="7" r="2.5"/><circle cx="4" cy="13" r="2.5"/><circle cx="8" cy="18" r="2.5"/><circle cx="16" cy="18" r="2.5"/><circle cx="20" cy="13" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="21" r="2.5"/></g></svg><b id="chargeCount"></b></span>
 </div>
 <div id="gateMeter" role="meter" aria-labelledby="gateLabel" aria-valuemin="0" hidden>
@@ -130,29 +130,71 @@ section:has(#gateMeter:not([hidden])){container:arena / size}
  <div id="gateSegments" aria-hidden="true"></div>
 </div>
 <div class="card" id="card">
- <h1 id="title">Улица Бебеля</h1>
- <p id="desc">Собери <b id="riceGoal"></b> плошек риса, чтобы зарядить чётки. Нажми <b>C</b> и получи <b id="auraSeconds"></b> секунды защиты от врагов. Лужи и чемоданы перепрыгивай.<br>← → или A D — ходьба. ↑ или пробел — прыжок. Нажми ещё раз в воздухе для сальто.</p>
- <button class="go" id="go" disabled>Загрузка…</button>
+ <h1 id="title" data-en="Bebel Street">Улица Бебеля</h1>
+ <p id="desc"></p>
+ <template id="help-ru">Собери <b id="riceGoal"></b> плошек риса, чтобы зарядить чётки. Нажми <b>C</b> и получи <b id="auraSeconds"></b> секунды защиты от врагов и чемоданов. Лужи перепрыгивай.<br>← → или A D — ходьба. ↑ или пробел — прыжок. Нажми ещё раз в воздухе для сальто.</template>
+ <template id="help-en">Collect <b id='riceGoal'></b> bowls of rice to charge your prayer beads. Press <b>C</b> for <b id='auraSeconds'></b> seconds of protection from enemies and suitcases. Jump over puddles.<br>Walk with ← → or A D. Jump with ↑ or Space. Press again in midair to flip.</template>
+ <button class="go" id="go" disabled data-en="Loading…">Загрузка…</button>
+ <button id="toMenu" data-en="Main menu">Главное меню</button>
 </div>
-</section><footer><div class="keys"><button data-dir="-1" aria-label="Идти влево">←</button><button data-dir="1" aria-label="Идти вправо">→</button><button data-act="jump">↑ Прыжок</button><button data-act="slide">↓ Подкат</button><button data-act="parry">Z Чаша</button><button data-act="drink">X Вода</button><button id="malaButton" data-act="mala" disabled>C · Чётки</button></div><span id="location">Улица Бебеля</span></footer></main><style>
+</section><footer><div class="keys"><button data-dir="-1" aria-label="Идти влево" data-en-aria-label="Walk left">←</button><button data-dir="1" aria-label="Идти вправо" data-en-aria-label="Walk right">→</button><button data-act="jump" data-en="↑ Jump">↑ Прыжок</button><button data-act="slide" data-en="↓ Slide">↓ Подкат</button><button data-act="parry" data-en="Z Bowl">Z Чаша</button><button data-act="drink" data-en="X Water">X Вода</button><button id="malaButton" data-act="mala" disabled data-en="C · Beads">C · Чётки</button></div><span id="location" data-en="Bebel Street">Улица Бебеля</span></footer></main><style>
 #opening {position:fixed;inset:0;margin:0;border:0;width:100%;max-width:none;height:100%;max-height:none;box-sizing:border-box;padding:7vw;background:#06313c url('art/atisha-opening.png') center/cover no-repeat;color:#fff4d6}
 #opening[open] {display:grid;align-content:center;justify-items:start}
 #opening h1 {font-size:clamp(38px,5.7vw,100px);color:inherit;text-shadow:0 3px 14px #002229}
-#opening h1 span {display:block;font-size:1.55em}
-#opening button {margin-top:1.7em;padding:.85em 2em}
+html[lang=en] #opening h1 {font-size:clamp(24px,5vw,90px);text-shadow:0 2px 6px #002229,0 3px 14px #002229}
+html[lang=en] #opening h1 span:last-child {font-size:1.75em}
+@media(max-aspect-ratio:1/1){html[lang=en] #opening h1 {font-size:min(8.7vw,7vh)}}
+#opening h1 span:last-child {display:block;font-size:1.55em}
+#opening .go {margin-top:1.7em;padding:.85em 2em}
 @media (max-aspect-ratio:1/1) {
  #opening {align-content:end;padding-bottom:10vh;background-image:linear-gradient(0deg,#03202c 4%,transparent 62%),url('art/atisha-opening.png');background-position:76% top}
 }
-</style><dialog id="opening" aria-labelledby="openingTitle"><h1 id="openingTitle">Приключения <span>Атиши</span></h1><button class="go" autofocus>Начать приключение</button></dialog>
+
+.language-switch{display:flex;align-items:center;gap:4px;background:#170f21eb;border:1px solid #987754;border-radius:9px;padding:4px;color:#dfc8a9;margin-top:1em}
+.language-switch button{background:transparent;border:0;padding:.48em .85em;font-size:clamp(13px,1.3vw,16px)}
+.language-switch button[aria-pressed=true]{color:#311a22;background:#ffcd83}
+.language-switch button:hover,.language-switch button:focus-visible{outline:2px solid #fff4db;outline-offset:-2px}
+#card:not(.paused) .language-switch{display:none}
+#storyNotice p{max-width:none}
+@media(max-height:460px){#opening .go,.language-switch{margin-top:8px}.card.paused{padding:1% 3%}.paused p{margin:4px 0}}
+</style><link rel="stylesheet" href="menu.css"><dialog id="opening" aria-labelledby="openingTitle"><h1 id="openingTitle"><span data-en="The Adventures of">Приключения</span> <span data-en="Atisha">Атиши</span></h1>
+
+ <div id="menuHome" class="menu-pane">
+  <button id="continueGame" disabled><svg viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></svg><span><span data-en="Continue">Продолжить</span><small id="saveName"></small></span></button>
+  <button id="newGame" disabled><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg><span data-en="New game">Новая игра</span></button>
+  <button id="openSettings"><svg viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg><span data-en="Settings">Настройки</span></button>
+  <button id="openCredits"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4"/></svg><span data-en="Credits">Титры</span></button>
+ </div>
+ <div id="menuSettings" class="menu-pane menu-sheet" hidden>
+  <h2 tabindex="-1" data-en="Settings">Настройки</h2>
+  <label for="menuVolume"><span data-en="Volume">Громкость</span><output id="menuValue" for="menuVolume"></output></label>
+  <input id="menuVolume" type="range" min="0" max="100">
+  <button id="menuFull"></button>
+  <button data-back data-en="← Back">← Назад</button>
+ </div>
+ <div id="menuCredits" class="menu-pane menu-sheet" hidden>
+  <h2 tabindex="-1" data-en="Credits">Титры</h2>
+  <small data-en="Directed by">Режиссёр</small><b>Aysur Sabin</b>
+  <small id="menuStarring"></small><b id="menuCast"></b>
+  <p id="menuDedication"></p>
+  <button data-back data-en="← Back">← Назад</button>
+ </div>
+ <div id="menuConfirm" class="menu-pane menu-sheet" hidden>
+  <h2 tabindex="-1" data-en="Start a new game?">Начать заново?</h2>
+  <p data-en="This will replace your saved game. Your settings will stay the same.">Текущий прогресс будет потерян. Настройки сохранятся.</p>
+  <button data-back data-en="Cancel">Отмена</button>
+  <button id="confirmNew" data-en="Start over">Начать заново</button>
+ </div>
+ <div class="language-switch" role="group" aria-label="Язык" data-en-aria-label="Language">
+  <button type="button" lang="ru" data-language="ru">Русский</button>
+  <span aria-hidden="true">/</span>
+  <button type="button" lang="en" data-language="en">English</button>
+ </div>
+</dialog>
 <script>
 const opening = document.getElementById('opening');
 opening.showModal();
-opening.addEventListener('cancel', event => event.preventDefault());
 opening.addEventListener('keydown', event => event.stopPropagation());
-opening.querySelector('button').addEventListener('click', () => {
-  opening.close();
-  document.getElementById('go').focus();
-});
 </script>
 <style>
 #storyIntro{width:min(920px,96vw,112dvh);max-width:none;max-height:92dvh;padding:0;border:1px solid #9a7652;border-radius:10px;background:#1f1725;color:#fff4db;overflow:auto}
@@ -164,17 +206,17 @@ opening.querySelector('button').addEventListener('click', () => {
 #storyIntro footer{display:flex;justify-content:space-between;margin:0;padding:0 clamp(12px,3vw,26px) 12px}
 #storyCaption{max-width:none;min-height:3em;margin:0;padding:12px clamp(12px,3vw,26px);font-size:clamp(14px,2.6vw,19px);white-space:pre-line}
 </style>
-<dialog id="storyIntro" aria-label="Конверт под дверью">
+<dialog id="storyIntro" aria-label="Конверт под дверью" data-en-aria-label="The Envelope Under the Door">
  <div id="storyImage">
   <div id="storyNotice" hidden>
-   <small>Военный комиссариат района</small>
-   <b>МОБИЛИЗАЦИОННОЕ ПРЕДПИСАНИЕ</b>
-   <p>Выдано Кергилову Эмилю В. Должность по приписке — инструктор по боевым искусствам.</p>
-   <p>С объявлением мобилизации явиться на сборный пункт № 4 в течение 24 часов. При себе иметь паспорт и военный билет.</p>
+   <small data-en="District Military Commissariat">Военный комиссариат района</small>
+   <b data-en="MOBILIZATION ORDER">МОБИЛИЗАЦИОННОЕ ПРЕДПИСАНИЕ</b>
+   <p data-en="Issued to Emil V. Kergilov. Assigned role: martial arts instructor.">Выдано Кергилову Эмилю В. Должность по приписке — инструктор по боевым искусствам.</p>
+   <p data-en="Report to Assembly Point No. 4 within 24 hours of a mobilization announcement. Bring your passport and military ID.">С объявлением мобилизации явиться на сборный пункт № 4 в течение 24 часов. При себе иметь паспорт и военный билет.</p>
   </div>
  </div>
  <p id="storyCaption" aria-live="polite"></p>
- <footer><button id="storySkip">Пропустить</button><button id="storyNext" autofocus>Дальше</button></footer>
+ <footer><button id="storySkip" data-en="Skip">Пропустить</button><button id="storyNext" autofocus data-en="Next">Дальше</button></footer>
 </dialog>
 <style>
 #parade{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#000;overflow:hidden}
@@ -190,13 +232,13 @@ opening.querySelector('button').addEventListener('click', () => {
 #parade button{font-size:clamp(13px,2vw,16px);padding:9px 14px}
 #parade button:focus-visible{outline:2px solid #fff4db;outline-offset:3px}
 </style>
-<dialog id="parade" aria-label="После поражения у выхода B17">
+<dialog id="parade" aria-label="После поражения у выхода B17" data-en-aria-label="After defeat at Gate B17">
  <canvas id="paradeFilm" width="640" height="360" role="img"></canvas>
  <footer>
-  <button id="paradeStart" class="go" hidden>Смотреть со звуком</button>
-  <button id="paradeSkip">Пропустить</button>
-  <button id="paradeReplay" hidden>Повторить сцену</button>
-  <button id="paradeRetry" class="go" hidden>Снова в бой</button>
+  <button id="paradeStart" class="go" hidden data-en="Play with sound">Смотреть со звуком</button>
+  <button id="paradeSkip" data-en="Skip">Пропустить</button>
+  <button id="paradeReplay" hidden data-en="Replay scene">Повторить сцену</button>
+  <button id="paradeRetry" class="go" hidden data-en="Retry battle">Снова в бой</button>
  </footer>
 </dialog>
 <style>
@@ -213,15 +255,16 @@ opening.querySelector('button').addEventListener('click', () => {
 #victory button{border:1px solid #ac845f;background:#362439;color:#fff4db;font:bold clamp(13px,2vw,16px) system-ui,sans-serif;padding:10px 14px;border-radius:6px;cursor:pointer}
 #victory button:hover,#victory button:focus-visible,#victory [data-start]{background:#ffd28a;color:#351c26}
 </style>
-<dialog id="victory" aria-label="Приключения Атиши. Отпустил">
- <canvas width="640" height="360" tabindex="-1" aria-label="Победная концовка у выхода B17"></canvas>
+<dialog id="victory" aria-label="Приключения Атиши. Отпустил" data-en-aria-label="The Adventures of Atisha. Letting Go">
+ <canvas width="640" height="360" tabindex="-1" aria-label="Победная концовка у выхода B17" data-en-aria-label="Victory ending at Gate B17"></canvas>
  <footer>
-  <button data-start>Смотреть со звуком</button>
-  <button data-skip hidden>Пропустить</button>
-  <button data-replay hidden>Повторить фильм</button>
-  <button data-exit hidden>Сыграть ещё</button>
+  <button data-start data-en="Play with sound">Смотреть со звуком</button>
+  <button data-skip hidden data-en="Skip">Пропустить</button>
+  <button data-replay hidden data-en="Replay film">Повторить фильм</button>
+  <button data-exit hidden data-en="Main menu">Главное меню</button>
  </footer>
 </dialog>
+<script src="language.js"></script>
 <script src="victory-film.js"></script>
 <script src="luggage.js"></script><script src="patrol.js"></script>
 <script src="petrov.js"></script><script src="airport-chase.js"></script>
@@ -230,4 +273,4 @@ opening.querySelector('button').addEventListener('click', () => {
 <script src="parade-art.js"></script>
 <script src="parade-yard.js"></script>
 <script src="gate-defeat.js"></script>
-<script src="intro.js"></script><script src="game.js"></script></html>
+<script src="intro.js"></script><script src="game.js"></script><script src="menu.js"></script></html>

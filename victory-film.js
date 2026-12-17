@@ -1,3 +1,13 @@
+const creditText={
+  ru:{
+    starring:'В ГЛАВНЫХ РОЛЯХ',cast:'АТИША И КОМИССАР ПЕТРОВ',
+    dedication:'Посвящается моему другу Эмилю-Атише-Йонтену.'
+  },
+  en:{
+    starring:'STARRING',cast:'ATISHA AND COMMISSAR PETROV',
+    dedication:'Dedicated to my friend Emil-Atisha-Yonten.'
+  }
+};
 // B17 · «Отпустил». Each shot uses its own pixel grid and the same film clock.
 function createVictoryFilm(assets){
   const PI=Math.PI, ink='#1a1223', gold='#ffd275', skin='#f8a065', light='#ffce89', shadow='#aa4836';
@@ -935,16 +945,7 @@ function createVictoryFilm(assets){
     c.restore()
   }
   // The director's custom lettering is shared by all translations.
-  const creditText={
-    ru:{
-      starring:'В ГЛАВНЫХ РОЛЯХ',cast:'АТИША И КОМИССАР ПЕТРОВ',
-      dedication:'Посвящается моему другу Эмилю-Атише-Йонтену.'
-    },
-    en:{
-      starring:'STARRING',cast:'ATISHA AND COMMISSAR PETROV',
-      dedication:'Dedicated to my friend Emil-Atisha-Yonten.'
-    }
-  };
+
   function credits(t){
     c.save();
     if(t<30){

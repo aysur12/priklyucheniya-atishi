@@ -2,14 +2,16 @@
 const $=id=>document.getElementById(id);
 const ctx=$('game').getContext('2d');
 const art={}, files={bottleKnockout:'bottle-knockout',knockout:'kiss-knockout',malaAura:'mala-aura',rice:'rice-bowl',idle:'monk-idle',run:'monk-profile-v2',jump:'monk-jump-apex',slide:'monk-slide-v2',parry:'monk-bowl-parry',drink:'monk-drink',red:'hug',thrower:'old',thrower1:'old1',thrower2:'old2',market:'quiet-market',redSquare:'red-square',terminal:'sheremetyevo',hop:'monk-hop',bags:'terminal-bags'};
-const levels=['Улица Бебеля','Красная площадь','Аэропорт Шереметьево'];
+let levels;
+gameLanguage.bind(()=>{levels=[tr('Улица Бебеля',"Bebel Street"),tr('Красная площадь',"Red Square"),tr('Аэропорт Шереметьево',"Sheremetyevo Airport")]});
 const courses=[
  'red thrower red thrower red',
  'thrower red thrower red thrower red',
  'red thrower red thrower red thrower red'
 ].map(s=>s.split(' '));
-const cues={red:'Объятия! Прыжок ↑ или подкат ↓',glass:'Бутылка! Чаша Z',photo:'«Все поближе!» Подкат ↓'};
-let state='loading',level=0,time=0,hp=3,water=1,action='run',remaining=0,inv=0,notice='',noticeTime=0,last=0;
+let cues;
+gameLanguage.bind(()=>{cues={red:tr('Объятия! Прыжок ↑ или подкат ↓',"Hug! Jump ↑ or slide ↓"),glass:tr('Бутылка! Чаша Z',"Bottle! Bowl Z"),photo:tr('«Все поближе!» Подкат ↓',"“Everyone closer!” Slide ↓")}});
+let state='loading',level=0,time=0,hp=3,water=1,action='run',remaining=0,inv=0,notice=null,noticeTime=0,last=0;
 let width=800,gatePreview=false;
 function resizeField(){
  const canvas=$('game'), bounds=canvas.getBoundingClientRect();
@@ -48,11 +50,14 @@ function loadCheckpoint(){
    if(Number.isInteger(next)&&levels[next])return {level:next,rice:0}
   }
  }catch{}
- return {level:0,rice:0}
+ return null
 }
 let checkpoint=loadCheckpoint();
+let hasProgress=!!checkpoint;
+checkpoint??={level:0,rice:0};
 let rice=checkpoint.rice,malaReturnRemaining=0,auraRemaining=0;
 function saveCheckpoint(level,rice){
+ hasProgress=true;
  checkpoint={level,rice};
  if(!devMode)try{localStorage.setItem(checkpointKey,JSON.stringify(checkpoint))}catch{}
 }
@@ -60,7 +65,7 @@ function refreshMala(){
  const charges=Math.floor(rice/ricePerCharge);
  $('riceCount').textContent=(rice%ricePerCharge)+'/'+ricePerCharge;
  $('chargeCount').textContent='×'+charges;
- $('malaCharge').setAttribute('aria-label','Зарядов чёток — '+charges);
+ $('malaCharge').setAttribute('aria-label',tr('Зарядов чёток — ',"Prayer bead charges: ")+charges);
  $('malaButton').disabled=!charges||auraRemaining>0;
  $('malaCharge').classList.toggle('ready',charges>0||auraRemaining>0);
 }
@@ -93,7 +98,7 @@ function collectRice(){
   refreshMala();
   playRicePickup();
   if(rice%ricePerCharge===0){
-   message('Чётки готовы!  C — защита',1.6);
+   message(()=>tr('Чётки готовы!  C — защита',"Beads ready!  C for protection"),1.6);
    tone(740)
   }
   return false
@@ -152,14 +157,12 @@ function playRicePickup(){
 }
 const shockHit = new Audio('audio/electric-shock-sound.wav');
 shockHit.preload = 'auto';
-const shockHitGain=.5;
 const shockKnockout = new Audio('audio/shock-knockout.mp3');
 shockKnockout.preload = 'auto';
 const puddlePlunge = new Audio('audio/puddle-plunge.mp3');
 puddlePlunge.preload = 'auto';
 const fatalBaton = new Audio('audio/vladimirskii-tsentral-3.5s.mp3');
 fatalBaton.preload = 'auto';
-const fatalBatonGain=.49;
 const batonHit = new Audio('audio/fighting-painful-strike.wav');
 batonHit.preload = 'auto';
 const baggageKnockout = new Audio('audio/73750_1015240.mp3');
@@ -170,6 +173,11 @@ const petrovCaptureSound=new Audio('audio/cartoon-running-sound-effect.mp3');
 petrovCaptureSound.preload='auto';
 const petrovPenSound=new Audio('audio/eralash-konec.mp3');
 petrovPenSound.preload='auto';
+const paperHitSounds=[
+ new Audio('audio/petrov-paper-hit-1.mp3'),
+ new Audio('audio/petrov-paper-hit-2.mp3')
+];
+for(const clip of paperHitSounds)clip.preload='auto';
 const waterDrink=new Audio('audio/water-drink.mp3');
 waterDrink.preload='auto';
 const auraSound=new Audio('audio/mala-aura.mp3');
@@ -179,11 +187,20 @@ const paradeSong=new Audio('audio/parade.mp3');
 paradeSong.preload='auto';
 const finaleSong=new Audio('audio/finale.mp3');
 finaleSong.preload='auto';
-const effects=[shockHit,shockKnockout,puddlePlunge,fatalBaton,batonHit,bottleParry,bottleHit,bottleKnockout,embraceHit,embraceKnockout,ricePickup,baggageKnockout,baggageHit,petrovCaptureSound,petrovPenSound,waterDrink,auraSound,paradeSong];
-const effectGains=new Map([[shockHit,shockHitGain],[shockKnockout,.7],[fatalBaton,fatalBatonGain],[batonHit,.64],[embraceKnockout,.5],[bottleHit,.5],[bottleKnockout,.4],[baggageKnockout,.5],[waterDrink,.5],[auraSound,.5]]);
-effectGains.set(paradeSong,.5);
-effects.push(finaleSong);
-effectGains.set(finaleSong,.5);
+// Per-clip trims in dB, measured with EBU R128 at full master volume.
+// Aim for -23 to -25 LUFS. Keep pickups, loops and sharp transients softer.
+// Keep native media playback for file:// builds and the music-driven film clock.
+const clipTrims = new Map([
+ [bottleParry,-2.5], [bottleHit,-5], [bottleKnockout,-7],
+ [embraceHit,0], [embraceKnockout,-9], [ricePickup,-21],
+ [shockHit,-16], [shockKnockout,-6.5], [puddlePlunge,-1],
+ [fatalBaton,-12.5], [batonHit,-9.5],
+ [baggageKnockout,-12.5], [baggageHit,-5],
+ [petrovCaptureSound,-8], [petrovPenSound,-6],
+ ...paperHitSounds.map(clip=>[clip,-10]),
+ [waterDrink,-9], [auraSound,-11.5],
+ [paradeSong,-13], [finaleSong,-14]
+]);
 const soundRange=$('soundRange'),soundPanel=$('soundPanel'),soundButton=$('soundButton');
 const volumeKey='atisha-volume';
 let sound,masterGain;
@@ -193,14 +210,14 @@ try{
 }catch{}
 function applyVolume(){
  const volume=Number(soundRange.value)/100;
- for(const effect of effects){
-  effect.volume=volume*(effectGains.get(effect)??1);
+ for(const [effect,trimDb] of clipTrims){
+  effect.volume=volume*10**(trimDb/20);
   effect.muted=volume===0;
  }
  if(masterGain)masterGain.gain.value=volume;
  $('soundValue').textContent=soundRange.value+'%';
  soundButton.textContent=volume===0?'🔇':volume<.5?'🔉':'🔊';
- soundButton.setAttribute('aria-label','Громкость звука '+soundRange.value+'%');
+ soundButton.setAttribute('aria-label',tr('Громкость звука ',"Sound volume ")+soundRange.value+'%');
 }
 function setVolumePanel(open){
  soundPanel.hidden=!open;
@@ -231,8 +248,12 @@ function tone(freq){
  const oscillator=sound.createOscillator(),gain=sound.createGain();
  oscillator.connect(gain);gain.connect(masterGain);
  oscillator.frequency.value=freq;
- gain.gain.setValueAtTime(.055,sound.currentTime);
- gain.gain.exponentialRampToValueAtTime(.001,sound.currentTime+.26);
+ // Ease in the short cues and give low knocks a little more weight.
+ const start=sound.currentTime;
+ gain.gain.setValueAtTime(0,start);
+ gain.gain.linearRampToValueAtTime(freq<160?.22:.16,start+.004);
+ gain.gain.exponentialRampToValueAtTime(.004,start+.24);
+ gain.gain.linearRampToValueAtTime(0,start+.26);
  oscillator.start();oscillator.stop(sound.currentTime+.27)
 }
 function audioStart(){
@@ -246,8 +267,9 @@ function audioStart(){
   if(sound.state==='suspended')sound.resume().catch(()=>{})
  }catch{}
 }
-function message(s,t=1){notice=s;noticeTime=t}
-function panel(s,h,p,b){state=s;$('card').hidden=false;$('title').textContent=h;$('desc').textContent=p;$('go').textContent=b}
+// Resolve the current hint when drawn so switching language on pause keeps its timer.
+function message(getText,t=1){notice=getText;noticeTime=t}
+function panel(s,h,p,b){state=s;$('card').classList.toggle('paused',s==='pause');$('card').hidden=false;$('title').textContent=h;$('desc').textContent=p;$('go').textContent=b}
 let knockout=null; kissLayer.style.display='none';
 function enterLevel(n){
  pursuer=null;
@@ -256,10 +278,11 @@ function enterLevel(n){
  state='story';
  held.clear();
  $('card').hidden=true;
- if(n===2)playStoryIntro(()=>begin(n),null,airportBeats,'Бежать!','Нежданная встреча');
- else playStoryIntro(()=>begin(n),null,petrovBeats,'На площадь','Звонок Петрова');
+ if(n===2)playStoryIntro(()=>begin(n),null,airportBeats,tr('Бежать!',"Run!"),tr('Нежданная встреча',"An Unexpected Encounter"));
+ else playStoryIntro(()=>begin(n),null,petrovBeats,tr('На площадь',"To Red Square"),tr('Звонок Петрова',"A Call from Petrov"));
 }
 function begin(n,atGate=false){
+ for(const clip of paperHitSounds)clip.pause();
  gatePreview=atGate;
  $('gateMeter').hidden=!atGate;
  $('game').style.objectFit=atGate?'contain':'';
@@ -284,7 +307,7 @@ function begin(n,atGate=false){
   resetGateThrow();
   stageGate();
   streetRiceTotal=0;
-  message('Отбейте лист чашей · Z',2.4);
+  message(()=>tr('Отбейте лист чашей · Z',"Deflect the paper with your bowl · Z"),2.4);
  }else if(level===2){
   puddles=[];
   let start=390;
@@ -306,16 +329,16 @@ function begin(n,atGate=false){
  bowls=atGate?[]:placeRice();
  wetUntil=0;splash=null;
  state='play';$('card').hidden=true;$('location').textContent=levels[n];
- if(atGate)$('location').textContent=gateTitle;
- else if(pursuer)message('Петров за спиной!  Беги →',2);
- else message(rice>=ricePerCharge?'C — защита на '+auraDuration+' сек.':'← →  Ходьба     ↑  Прыжок',3);
+ if(atGate)$('location').textContent=gateTitle();
+ else if(pursuer)message(()=>tr('Петров за спиной!  Беги →',"Petrov’s behind you! Run →"),2);
+ else message(()=>rice>=ricePerCharge?tr('C — защита на '+auraDuration+' сек.', 'C for '+auraDuration+' seconds of protection'):tr('← →  Ходьба     ↑  Прыжок',"← →  Walk     ↑  Jump"),3);
  hud()
 }
 function hud(){
  $('hearts').innerHTML='♥'.repeat(Math.floor(hp))+(hp%1?'<span style="display:inline-block;position:relative">♡<span style="position:absolute;inset:0;clip-path:inset(0 50% 0 0)">♥</span></span>':'')+'♡'.repeat(Math.floor(3-hp));
- $('hearts').setAttribute('aria-label','Самообладание '+hp+' из 3');
+ $('hearts').setAttribute('aria-label',tr('Самообладание ',"Composure: ")+hp+tr(' из 3'," out of 3"));
  $('waterCount').textContent=water+'/1';
- $('waterBottle').setAttribute('aria-label',water?'Один глоток воды':'Бутылка пуста');
+ $('waterBottle').setAttribute('aria-label',water?tr('Один глоток воды',"One sip of water"):tr('Бутылка пуста',"Bottle empty"));
  waterButton.disabled=!water;
  refreshMala()
 }
@@ -339,12 +362,13 @@ function act(a){
  if(state!=='play'||gatePreview&&gateHeld())return;
  if(a==='mala'){
   if(auraRemaining>0)return;
-  if(rice<ricePerCharge){message('Для чёток нужно '+ricePerCharge+' плошек');return}
+  if(rice<ricePerCharge){message(()=>tr('Для чёток нужно '+ricePerCharge+' плошек','Collect '+ricePerCharge+' bowls to charge the beads'));return}
   rice-=ricePerCharge;
   malaReturnRemaining=0;auraRemaining=auraDuration;
+  if(level===2){wetUntil=0;splash=null}
   auraSound.currentTime=0;
   auraSound.play().catch(()=>{});
-  refreshMala();message('Защита включена',.8);
+  refreshMala();message(()=>tr('Защита включена',"Protection active"),.8);
   return
  }
  if(remaining>0)return;
@@ -360,20 +384,23 @@ function act(a){
  }
  if(a==='slide'&&!onFloor)return;
  if(a==='drink'){
-  if(!water||hp===3){message(water?'Самообладание полное':'Бутылка пуста');return}
+  if(!water||hp===3){message(()=>water?tr('Самообладание полное',"Composure full"):tr('Бутылка пуста',"Bottle empty"));return}
   const healed=Math.min(1,3-hp);
   water=0;hp+=healed;
-  hud();message(healed===1?'+1 сердце':'+½ сердца');
+  hud();message(()=>healed===1?tr('+1 сердце',"+1 heart"):tr('+½ сердца',"+½ heart"));
   waterDrink.currentTime=0;
   waterDrink.play().catch(()=>{});
  }
  action=a;remaining=durations[a]
 }
+function showPause(){
+ panel('pause',tr('Пауза','Paused'),gatePreview?gateTitle():levels[level],tr('Продолжить','Resume'))
+}
 function pause(){
  held.clear();
  if(state==='play'){
   auraSound.pause();
-  panel('pause','Пауза',gatePreview?gateTitle:levels[level],'Продолжить')
+  showPause()
  }else if(state==='pause'){
   state='play';$('card').hidden=true;
   if(auraRemaining>0)auraSound.play().catch(()=>{})
@@ -389,13 +416,13 @@ function proceed(){
  }
  else if(state==='lost')begin(level);
  else if(state==='intro'||state==='win'){
-  if(checkpoint.level===0)playStoryIntro(()=>begin(0),()=>tone(92));
+  if(checkpoint.level===0)playStoryIntro(()=>{saveCheckpoint(0,0);begin(0)},()=>tone(92));
   else enterLevel(checkpoint.level)
  }
 }
 $('go').onclick=proceed;$('pause').onclick=pause;document.querySelectorAll('[data-act]').forEach(b=>b.onpointerdown=e=>{e.preventDefault();act(b.dataset.act)});
 $('malaButton').onclick=e=>{if(e.detail===0)act('mala')};
-window.addEventListener('keydown',e=>{let a={ArrowUp:'jump',Space:'jump',ArrowDown:'slide',KeyZ:'parry',KeyX:'drink',KeyC:'mala'}[e.code]||(/^[cс]$/i.test(e.key)?'mala':null);if(e.defaultPrevented)return;if(a||['KeyP','Escape','Enter'].includes(e.code)){if(e.target.tagName==='BUTTON'&&e.code==='Enter')return;e.preventDefault();if(e.repeat)return;if(e.code==='Escape'||e.code==='KeyP')pause();else if(state!=='play'&&['Enter','Space'].includes(e.code))proceed();else if(a)act(a)}});
+window.addEventListener('keydown',e=>{let a={ArrowUp:'jump',Space:'jump',ArrowDown:'slide',KeyZ:'parry',KeyX:'drink',KeyC:'mala'}[e.code]||(/^[cс]$/i.test(e.key)?'mala':null);if(e.defaultPrevented)return;if(a||['KeyP','Escape','Enter'].includes(e.code)){if(e.target.tagName==='BUTTON'&&(e.code==='Enter'||e.target.id==='toMenu'&&e.code==='Space'))return;e.preventDefault();if(e.repeat)return;if(e.code==='Escape'||e.code==='KeyP')pause();else if(state!=='play'&&['Enter','Space'].includes(e.code))proceed();else if(a)act(a)}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
 const movementKeys={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1};
 window.addEventListener('keydown',e=>{if(state==='play'&&movementKeys[e.code]){e.preventDefault();held.set(e.code,movementKeys[e.code])}});
@@ -412,22 +439,22 @@ function finishDefeat(){
   return
  }
  if(knockout?.petrov){
-  panel('lost','Догнал!','«Ну вот. А говорили, что опаздываете».','Попробовать ещё');
+  panel('lost',tr('Догнал!',"Caught you!"),tr('«Ну вот. А говорили, что опаздываете».',"“There. And you said you were in a hurry.”"),tr('Попробовать ещё',"Try again"));
   return
  }
  if(knockout?.baggage){
-  panel('lost','Багаж принят!','Атиша отправился в багажное отделение.','Попробовать ещё');
+  panel('lost',tr('Багаж принят!',"Checked in!"),tr('Атиша отправился в багажное отделение.',"Atisha is on his way to the cargo hold."),tr('Попробовать ещё',"Try again"));
   return
  }
  if(knockout?.bars){
-  panel('lost','За решёткой','Атиша опускает голову.','Попробовать ещё');
+  panel('lost',tr('За решёткой',"Behind Bars"),tr('Атиша опускает голову.',"Atisha hangs his head."),tr('Попробовать ещё',"Try again"));
   return
  }
  if(knockout?.puddle){
-  panel('lost','Бульк!','Лужа оказалась глубже, чем казалось.','Попробовать ещё')
+  panel('lost',tr('Бульк!',"Glug!"),tr('Лужа оказалась глубже, чем казалось.',"That puddle was deeper than it looked."),tr('Попробовать ещё',"Try again"))
   return
  }
- panel('lost','Минуту тишины…','Монах поправляет очки и собирается с духом.','Попробовать ещё')
+ panel('lost',tr('Минуту тишины…',"A moment of silence…"),tr('Монах поправляет очки и собирается с духом.',"The monk adjusts his glasses and gathers his courage."),tr('Попробовать ещё',"Try again"))
 }
 function startBaggageKnockout(belt){
  knockout={elapsed:0,baggage:baggageFall(belt,playerX,altitude)};
@@ -435,12 +462,15 @@ function startBaggageKnockout(belt){
  baggageKnockout.currentTime=0;
  baggageKnockout.play().catch(()=>{});
 }
-function hurt(attacker,shot,damage=1){
+function hurt(attacker,shot,damage=1,hitSound){
  if(devInvincible||hp<=0||(damage===1&&(inv||auraRemaining>0)))return;
  if(pursuer)pursuer.sprintUntil=time+.85;
  hp=Math.max(0,hp-damage);inv=1.35;
  const fatalPuddle=hp===0&&level<2&&damage===.5&&splash?.contact;
- if(shot&&level===2){
+ if(hitSound){
+  hitSound.currentTime=0;
+  hitSound.play().catch(()=>{});
+ }else if(shot&&level===2){
   const clip=hp===0?shockKnockout:shockHit;
   clip.currentTime=0;
   clip.play().catch(()=>{});
@@ -463,7 +493,7 @@ function hurt(attacker,shot,damage=1){
   }
  }else if(!fatalPuddle)tone(145);
  if(hp===0)clearAura();
- message(damage===0.5?(level===2?'Споткнулся! −½ сердца':'Лужа! −½ сердца'):'−1 самообладание');hud();
+ message(()=>damage===0.5?(level===2?tr('Споткнулся! −½ сердца',"Tripped! −½ heart"):tr('Лужа! −½ сердца',"Puddle! −½ heart")):tr('−1 самообладание',"−1 composure"));hud();
  if(hp>0)return;
  held.clear();
  if(level===2&&damage===.5&&splash?.contact){
@@ -527,7 +557,7 @@ function drawBottleKnockout(){
  ctx.restore();
  const swaying=frame<38;
  if(swaying||(knockout.elapsed>=3.22&&knockout.elapsed<4.15)){
-  const text=swaying?'Кажется, нажрался!':'Ик!';
+  const text=swaying?tr('Кажется, нажрался!',"I think I’m wasted!"):tr('Ик!',"Hic!");
   ctx.save();ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.lineWidth=3;
   const margin=ctx.measureText(text).width/2+4;
   const labelX=Math.max(margin,Math.min(width-margin,x+(swaying?0:knockout.facing*119*scale)));
@@ -628,7 +658,7 @@ function drawKnockout(){
  ctx.drawImage(art.knockout,(frame%8)*288,Math.floor(frame/8)*248,288,248,-117.5,-120.5,144,124);
  ctx.restore();
  if(state==='knockout'&&knockout.elapsed>=1.55){
-  const text='Я влюбился!';
+  const text=tr('Я влюбился!',"I’m in love!");
   ctx.save();ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.lineWidth=3;
   const margin=ctx.measureText(text).width/2+4;
   const labelX=Math.max(margin,Math.min(width-margin,playerX-camera-92*mirror));
@@ -707,9 +737,11 @@ function update(dt){
  const sliding=action==='slide';
  const dir=sliding?facing:direction();if(dir)facing=dir;
  for(const b of belts)moveBags(b,time);
- const riding=onFloor&&surfaceAt(playerX);
+ // Under the aura the belt keeps moving, but cannot carry Atisha backwards.
+ const drift=onFloor&&auraRemaining<=0?(surfaceAt(playerX)?.speed??0):0;
+ const stride=dir*(sliding?speed*1.35:speed)*(time<wetUntil?.65:1);
  const prevX=playerX;
- playerX=Math.max(gatePreview?gateMargin:0,Math.min(endX,playerX+(riding?riding.speed*dt:0)+dir*(sliding?speed*1.35:speed)*(time<wetUntil?.65:1)*dt));
+ playerX=Math.max(gatePreview?gateMargin:0,Math.min(endX,playerX+(drift+stride)*dt));
  if(pursuer&&!devInvincible)playerX=Math.max(playerX,Math.min(prevX,pursuer.x+68));
  let platform=surfaceAt(playerX);
  if(platform&&altitude<platform.height){
@@ -729,7 +761,10 @@ function update(dt){
   return
  }
  const puddle=(level===2?floor===beltHeight&&altitude<beltHeight+34:onFloor)&&puddles.find(p=>playerX>=(p.clipLeft??p.x)&&playerX<=(p.clipRight??(p.x+p.w)));
- if(puddle&&puddle!==splash?.contact){
+ // Ignore the whole suitcase hit, including the stumble and slowdown.
+ // A case first touched under protection can still hit when the aura expires.
+ const protectedFromBags=level===2&&(auraRemaining>0||devInvincible);
+ if(puddle&&!protectedFromBags&&puddle!==splash?.contact){
   if(level===2){
    puddle.hitAt=time;puddle.hitDir=facing;
   }
@@ -799,7 +834,7 @@ function update(dt){
    s.x=contactX;s.reflected=true;if(level===2)s.spark={x:contactX,h:s.h,at:time};s.v=-s.v;
    bottleParry.currentTime=0;
    bottleParry.play().catch(()=>{});
-   message('Дзинь!')
+   message(()=>tr('Дзинь!',"Ding!"))
   }else if(auraRemaining>0&&Math.abs(s.x-playerX)<=44&&s.h>=altitude-8&&s.h<=altitude+size.idle+8){
    s.life=0;tone(295)
   }else if(Math.abs(s.x-playerX)<=22&&altitude<=s.h&&altitude+(action==='slide'?58:112)>=s.h){
@@ -819,7 +854,7 @@ function playGateStory(){
  playStoryIntro(()=>{
   if(!devMode)checkpoint={level:2,rice};
   begin(2,true)
- },null,gateBeats,'На арену','Последний вызов на рейс в Дели')
+ },null,gateBeats,tr('На арену',"Enter the arena"),tr('Последний вызов на рейс в Дели',"Final Call for Delhi"))
 }
 function previewGateStory(){
  begin(2,true);
@@ -958,7 +993,7 @@ function render(){
  drawFlyingGrains();
  let near=actors.find(a=>!a.hit&&Math.abs(a.x-playerX)<160&&cues[a.kind]);
  let glassWarning=shots.some(s=>!s.reflected&&Math.abs(s.x-playerX)<170&&(playerX-s.x)*s.v>0);
- let caption=noticeTime>0?notice:glassWarning?(level===2?'Разряд!':level===1?'Дубинка! Чаша Z':cues.glass):near?cues[near.kind]:'';
+ let caption=noticeTime>0?notice():glassWarning?(level===2?tr('Разряд!',"Shock!"):level===1?tr('Дубинка! Чаша Z',"Baton! Bowl Z"):cues.glass):near?cues[near.kind]:'';
  if(caption){
   const y=gatePreview?7:42;
   ctx.font='bold 16px system-ui';
@@ -996,7 +1031,7 @@ function showGateVictory(preview=false){
    song:finaleSong,
    finish:()=>{
     state='win';
-    proceed()
+    openMainMenu()
    }
   })
  }
@@ -1021,6 +1056,15 @@ function loadSprite(target,key,file){
   image.src='art/'+file+'.png';
  })
 }
+function showInstructions(){
+ $('title').textContent=levels[level];
+ $('location').textContent=levels[level];
+ $('go').disabled=false;$('go').textContent=checkpoint.level?tr('Продолжить',"Resume"):tr('Начать игру',"Start game");
+ $('desc').replaceChildren($(tr('help-ru','help-en')).content.cloneNode(true));
+ $('riceGoal').textContent=ricePerCharge;
+ $('auraSeconds').textContent=auraDuration;
+ hud();
+}
 const walkKeys=['throw','throw1','throw2','fall','fall1','fall2','guard-walk','guard-fire','guard-zap','monk-shock','monk-bars','monk-baggage','patrol','patrol-walk','patrol-salute','flip','run','red','red1','red2','red3','red4','thrower','thrower1','thrower2'];
 Promise.all([
  ...Object.keys(petrovClips).map(key=>loadSprite(petrovImages,key,'petrov-'+key+'-cycle')),
@@ -1029,12 +1073,8 @@ Promise.all([
 ]).then(()=>{
  state='intro';
  level=checkpoint.level;
- $('title').textContent=levels[level];
- $('location').textContent=levels[level];
- $('go').disabled=false;$('go').textContent=checkpoint.level?'Продолжить':'Начать игру';
- $('riceGoal').textContent=ricePerCharge;
- $('auraSeconds').textContent=auraDuration;
- hud();
+ showInstructions();
+ opening.dispatchEvent(new Event("gameready"));
  if(devMode&&new URLSearchParams(location.search).get('scene')==='victory'){
   $('opening').close();
   previewGateVictory(true)
@@ -1053,13 +1093,26 @@ Promise.all([
   if(new URLSearchParams(location.search).get('phase')==='2')startGateFinal(true)
  }
  requestAnimationFrame(frame)
-}).catch(error=>{$('desc').textContent='Не удалось загрузить спрайт '+error.message+'. Проверьте папку art.'});
+}).catch(error=>{$('desc').textContent=tr('Не удалось загрузить спрайт ',"Could not load sprite ")+error.message+tr('. Проверьте папку art.',". Check the art folder.")});
 
 
 const fullButton=$('full');
 fullButton.hidden=!document.fullscreenEnabled;
-fullButton.onclick=()=>{const pending=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();pending.catch(()=>message('Полный экран недоступен'))};
-document.addEventListener('fullscreenchange',()=>fullButton.textContent=document.fullscreenElement?'Выйти из полного экрана':'На весь экран');
+fullButton.onclick=()=>{const pending=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();pending.catch(()=>message(()=>tr('Полный экран недоступен',"Full screen unavailable")))};
+function refreshFullScreen(){ fullButton.textContent=document.fullscreenElement?tr('Выйти из полного экрана',"Exit full screen"):tr('На весь экран',"Full screen") }
+document.addEventListener("fullscreenchange",refreshFullScreen);
+
+gameLanguage.bind(()=>{
+ refreshFullScreen();
+ applyVolume();
+ if(state==='intro')showInstructions();
+ if(state==='pause'){
+  showPause();
+  $('location').textContent=gatePreview?gateTitle():levels[level];
+  if(gatePreview)updateGateMeter(true);
+  hud();
+ }
+});
 
 
 
@@ -1069,13 +1122,15 @@ document.addEventListener('fullscreenchange',()=>fullButton.textContent=document
 if(devMode){
  const bar=document.createElement('div');
  bar.setAttribute('role','group');
- bar.setAttribute('aria-label','Режим разработчика');
+ gameLanguage.bind(()=>bar.setAttribute("aria-label",tr('Режим разработчика',"Developer mode")));
  bar.style.cssText='display:flex;align-items:center;gap:6px;flex-wrap:wrap';
- bar.textContent='Тест уровней';
+ const devTitle=document.createTextNode("");
+ bar.append(devTitle);
+ gameLanguage.bind(()=>{devTitle.data=tr('Тест уровней',"Level testing")});
  document.querySelector('main').prepend(bar);
- for(const [index,name] of levels.entries()){
+ for(const index of levels.keys()){
   const button=document.createElement('button');
-  button.textContent=name;
+  gameLanguage.bind(()=>{button.textContent=levels[index]});
   button.onclick=()=>{
    if(state==='loading')return;
    audioStart();
@@ -1086,13 +1141,13 @@ if(devMode){
  }
  const toggle=document.createElement('button');
  function showInvincibility(){
-  toggle.textContent='Неуязвимость: '+(devInvincible?'вкл':'выкл');
+  toggle.textContent=tr('Неуязвимость: ',"Invincibility: ")+(devInvincible?tr('вкл',"on"):tr('выкл',"off"));
   toggle.setAttribute('aria-pressed',String(devInvincible));
  }
  toggle.onclick=()=>{devInvincible=!devInvincible;showInvincibility();toggle.blur()};
- showInvincibility();bar.append(toggle);
+ gameLanguage.bind(showInvincibility);bar.append(toggle);
  const gateStoryButton=document.createElement('button');
- gateStoryButton.textContent='Сцена B17';
+ gameLanguage.bind(()=>{gateStoryButton.textContent=tr('Сцена B17',"B17 scene")});
  gateStoryButton.onclick=()=>{
   if(state==='loading')return;
   gateStoryButton.blur();
@@ -1100,7 +1155,7 @@ if(devMode){
  };
  bar.append(gateStoryButton);
  const gateButton=document.createElement('button');
- gateButton.textContent='Арена B17';
+ gameLanguage.bind(()=>{gateButton.textContent=tr('Арена B17',"B17 arena")});
  gateButton.onclick=()=>{
   if(state==='loading')return;
   begin(2,true);
@@ -1108,7 +1163,7 @@ if(devMode){
  };
  bar.append(gateButton);
  const rushButton=document.createElement('button');
- rushButton.textContent='Рывки Петрова';
+ gameLanguage.bind(()=>{rushButton.textContent=tr('Рывки Петрова',"Petrov’s Charges")});
  rushButton.onclick=()=>{
   if(state==='loading')return;
   audioStart();
@@ -1118,7 +1173,7 @@ if(devMode){
  };
  bar.append(rushButton);
  const defeatButton=document.createElement('button');
- defeatButton.textContent='Поражение B17';
+ gameLanguage.bind(()=>{defeatButton.textContent=tr('Поражение B17',"B17 defeat")});
  defeatButton.onclick=()=>{
   if(state==='loading')return;
   audioStart();
@@ -1126,14 +1181,14 @@ if(devMode){
  };
  bar.append(defeatButton);
  const victoryButton=document.createElement('button');
- victoryButton.textContent='Победа B17';
+ gameLanguage.bind(()=>{victoryButton.textContent=tr('Победа B17',"B17 victory")});
  victoryButton.onclick=()=>{
   if(state==='loading')return;
   previewGateVictory()
  };
  bar.append(victoryButton);
  const capturePreview=document.createElement('button');
- capturePreview.textContent='Догнал Петров';
+ gameLanguage.bind(()=>{capturePreview.textContent=tr('Догнал Петров',"Caught by Petrov")});
  capturePreview.onclick=()=>{
   if(state==='loading')return;
   begin(2);
@@ -1144,7 +1199,7 @@ if(devMode){
  };
  bar.append(capturePreview);
  const preview=document.createElement('button');
- preview.textContent='Падение в лужу';
+ gameLanguage.bind(()=>{preview.textContent=tr('Падение в лужу',"Puddle fall")});
  preview.onclick=()=>{
   if(state==='loading')return;
   begin(level===1?1:0);
@@ -1158,7 +1213,7 @@ if(devMode){
  };
  bar.append(preview);
  const luggagePreview=document.createElement('button');
- luggagePreview.textContent='Унесло багажом';
+ gameLanguage.bind(()=>{luggagePreview.textContent=tr('Унесло багажом',"Carried off by luggage")});
  luggagePreview.onclick=()=>{
   if(state==='loading')return;
   begin(2);

@@ -3,7 +3,7 @@ function startGateFinal(standalone=false){
   gateFinal={mode:'cuffs',at:time,started:time,folderX:gateOfficer,dir:-1,left:gateRushes,frame:12,standalone};
   updateGateMeter(true);
   endX=gateWidth-gateMargin;
-  message('«Ну всё. По-хорошему не захотели».',1.85)
+  message(()=>tr('«Ну всё. По-хорошему не захотели».',"“Fine. We’ll do this the hard way.”"),1.85)
 }
 
 function gateHeld(){
@@ -61,7 +61,7 @@ function updateGateGrab(){
       hp=Math.max(0,hp-1);
       hud();tone(108);
       gatePose('land',44);
-      message('−1 самообладание',.85)
+      message(()=>tr('−1 самообладание',"−1 composure"),.85)
     }
   }else if(g.mode==='land'){
     altitude=8*Math.max(0,Math.sin(Math.min(1,t/.23)*Math.PI));
@@ -83,7 +83,7 @@ function updateGateFinal(dt){
   if(g.mode==='cuffs'){
     g.frame=12+Math.min(11,Math.floor(t*7));
     if(t>=1.85){
-      message('Перепрыгните Петрова! ↑',1.4);
+      message(()=>tr('Перепрыгните Петрова! ↑',"Jump over Petrov! ↑"),1.4);
       gatePose('ready',44)
     }
   }else if(g.mode==='ready'){

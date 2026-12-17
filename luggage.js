@@ -24,7 +24,7 @@ function drawStumble(c,art,x,y,dir,age){
  c.save();c.font='bold 17px system-ui';c.textAlign='center';c.lineJoin='round';
  c.lineWidth=4;c.strokeStyle='#352135';c.fillStyle='#ffe78b';
  const labelY=Math.max(20,y-lift-height-7);
- c.strokeText('Ауч!',x,labelY);c.fillText('Ауч!',x,labelY);c.restore()
+ c.strokeText(tr('Ауч!',"Ouch!"),x,labelY);c.fillText(tr('Ауч!',"Ouch!"),x,labelY);c.restore()
 }
 const beltHeight=48;
 const beltCoverWidth=62,beltCoverHeight=beltHeight+47;

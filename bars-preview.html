@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Красная площадь · За решёткой</title>
 <style>body{margin:0;display:grid;place-items:center;min-height:100vh;background:#17232e;color:#fff;font:16px system-ui}main{width:min(940px,96vw)}canvas{width:100%;image-rendering:pixelated}button{padding:.6em 1em;margin:.6em .5em 0 0}</style>
 <main><h1>Красная площадь · За решёткой</h1><canvas width="640" height="300"></canvas><button id="pause">Пауза</button><button id="again">Сначала</button></main>
-<script src="patrol.js"></script><script>
+<script src="language.js"></script><script src="patrol.js"></script><script>
 const c=document.querySelector('canvas').getContext('2d'),art={};
 let elapsed=0,previous=0,paused=false;
 const pause=document.getElementById('pause');

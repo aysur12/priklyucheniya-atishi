@@ -1,5 +1,5 @@
 // Fixed world bounds keep the jet, doorway and fighters at the same scale.
-const gateTitle='Шереметьево · Выход B17';
+const gateTitle=()=>tr('Шереметьево · Выход B17',"Sheremetyevo · Gate B17");
 const gateWidth=810,gateMargin=46;
 let gateStart=208,gateOfficer=604;
 let gateThrow;
@@ -9,7 +9,7 @@ const gateRushes=3;
 
 function resetGateThrow(){
   gateFinal=null;
-  gateThrow={start:1,patience:gatePatience,paper:null,hitAt:null};
+  gateThrow={start:1,patience:gatePatience,paper:null,hitAt:null,hitsOnMonk:0};
   const portrait=$('gatePortrait').getContext('2d');
   portrait.clearRect(0,0,64,64);
   portrait.drawImage(petrovImages.walk,111,12,64,64,0,0,64,64);
@@ -77,7 +77,11 @@ function updateGateThrow(dt){
     g.paper=null;
     g.start=Math.max(g.start+clip.frames/clip.fps,time+.45);
     if(blocked)tone(295);
-    else if(hit)hurt(null,null)
+    else if(hit){
+      const previousHealth=hp;
+      hurt(null,null,1,paperHitSounds[g.hitsOnMonk]);
+      if(hp<previousHealth)g.hitsOnMonk++;
+    }
   }
 }
 
@@ -114,7 +118,7 @@ function updateGateMeter(reset=false){
   const left=gateFinal?.left??gateThrow.patience;
   if(reset){
     meter.classList.toggle('rush',!!gateFinal);
-    $('gateLabel').textContent=gateFinal?'Рывки Петрова':'Терпение Петрова';
+    $('gateLabel').textContent=gateFinal?tr('Рывки Петрова',"Petrov’s Charges"):tr('Терпение Петрова',"Petrov’s Patience");
     meter.setAttribute('aria-valuemax',total);
     segments.replaceChildren(...Array.from({length:total},()=>document.createElement('i')))
   }

@@ -6,7 +6,7 @@ function startChase(){
   pursuer={
     x:12, height:0, vy:0, stride:0, motion:'walk', frame:0,
     attack:null, nextAttack:2.4, sprintUntil:0, retreatUntil:0,
-    line:'Кергилов!', lineUntil:1.55, nextLine:7, lineIndex:0, papers:[]
+    line:()=>tr('Кергилов!',"Kergilov!"), lineUntil:1.55, nextLine:7, lineIndex:0, papers:[]
   }
 }
 
@@ -64,7 +64,7 @@ function updateChase(dt){
   if(time<p.retreatUntil)pace=68;
   if(p.attack===null&&!safe&&time>=p.nextAttack&&gap<96&&close()&&!p.vy&&onFloor){
     p.attack=time;
-    p.line='Стоять!';
+    p.line=()=>tr('Стоять!',"Halt!");
     p.lineUntil=time+.41;
     p.nextLine=time+6
   }
@@ -85,11 +85,11 @@ function updateChase(dt){
       p.attack=null;
       p.nextAttack=time+1.15;
       p.retreatUntil=time+.45;
-      p.line='Эх, мимо!';
+      p.line=()=>tr('Эх, мимо!',"Missed!");
       p.lineUntil=time+.75
     }
   }else if(time>p.nextLine&&p.x-camera>0){
-    const lines=['Эмиль Валерьевич!','Всего одна подпись!','У меня и ручка есть!','Ну куда же вы?'];
+    const lines=[()=>tr('Эмиль Валерьевич!',"Emil Valeryevich!"),()=>tr('Всего одна подпись!',"Just one signature!"),()=>tr('У меня и ручка есть!',"I even have a pen!"),()=>tr('Ну куда же вы?',"Where are you going?")];
     p.line=lines[p.lineIndex++%lines.length];
     p.lineUntil=time+1.4;
     p.nextLine=time+9
@@ -105,7 +105,7 @@ function drawChase(){
     if(age<1.1)drawPetrovPaper(ctx,paper.x-camera+16*age,paper.y-60*age+97*age*age+6*Math.sin(age*12),age*6-.35)
   }
   drawPetrov(ctx,petrovImages,p.motion,p.frame,x,y);
-  if(state==='play'&&time<p.lineUntil&&x>-18)petrovSpeech(p.line,x+10,y-137)
+  if(state==='play'&&time<p.lineUntil&&x>-18)petrovSpeech(p.line(),x+10,y-137)
 }
 
 function catchMonk(){
@@ -186,5 +186,5 @@ function drawPetrovEnding(){
     character('idle',x+10,feet,119,true,0,false)
   }
   drawPetrov(ctx,petrovImages,motion,frame,officer,base);
-  if(t>2.65)petrovSpeech('Распишитесь.',officer+24,base-137)
+  if(t>2.65)petrovSpeech(tr('Распишитесь.',"Sign here."),officer+24,base-137)
 }

@@ -104,7 +104,7 @@ function playGateDefeat(){
   $('paradeSkip').hidden=false;
   $('paradeReplay').hidden=true;
   $('paradeRetry').hidden=true;
-  paradeFilm.setAttribute('aria-label','Поражение у выхода B17');
+  paradeFilm.setAttribute('aria-label',tr('Поражение у выхода B17',"Defeat at Gate B17"));
   paradeDialog.style.opacity=replay?1:0;
   paintParade(paradeFilm.getContext('2d'),0);
   if(!replay)paradeDialog.showModal();
@@ -129,7 +129,7 @@ function updateGateDefeat(dt){
   syncParadeSteps(paradeTime);
   if(paradeDialog.style.opacity!=='1')paradeDialog.style.opacity=paradeEase(paradeTime/.5);
   if(paradeTime>=paradeEnd&&!$('paradeSkip').hidden){
-    paradeFilm.setAttribute('aria-label','Командир кричит. Атиша марширует в первом ряду на плацу. Кадр гаснет.');
+    paradeFilm.setAttribute('aria-label',tr('Командир кричит. Атиша марширует в первом ряду на плацу. Кадр гаснет.',"The commander shouts. Atisha marches in the front rank on the parade ground. The scene fades to black."));
     $('paradeSkip').hidden=true;
     $('paradeReplay').hidden=false;
     $('paradeRetry').hidden=false;
