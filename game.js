@@ -300,8 +300,13 @@ function begin(n,atGate=false){
  else message(()=>rice>=ricePerCharge?tr('C — защита на '+auraDuration+' сек.', 'C for '+auraDuration+' seconds of protection'):tr('← →  Ходьба     ↑  Прыжок',"← →  Walk     ↑  Jump"),3);
  hud()
 }
+function heartIcon(fill){
+ const shape='M12 20.2C10.8 19.1 2 12.6 2 6.8 2 3.6 4.4 1.3 7.3 1.3c1.9 0 3.7 1 4.7 2.6 1-1.6 2.8-2.6 4.7-2.6 2.9 0 5.3 2.3 5.3 5.5 0 5.8-8.8 12.3-10 13.4Z';
+ const half='<path d="M12 20.2C10.8 19.1 2 12.6 2 6.8 2 3.6 4.4 1.3 7.3 1.3c1.9 0 3.7 1 4.7 2.6Z" fill="currentColor"/>';
+ return '<svg viewBox="0 0 24 22" aria-hidden="true">'+(fill==='half'?half:'')+'<path d="'+shape+'" fill="'+(fill==='full'?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>'
+}
 function hud(){
- $('hearts').innerHTML='♥'.repeat(Math.floor(hp))+(hp%1?'<span style="display:inline-block;position:relative">♡<span style="position:absolute;inset:0;clip-path:inset(0 50% 0 0)">♥</span></span>':'')+'♡'.repeat(Math.floor(3-hp));
+ $('hearts').innerHTML=heartIcon('full').repeat(Math.floor(hp))+(hp%1?heartIcon('half'):'')+heartIcon('empty').repeat(Math.floor(3-hp));
  $('hearts').setAttribute('aria-label',tr('Самообладание ',"Composure: ")+hp+tr(' из 3'," out of 3"));
  $('waterCount').textContent=water+'/1';
  $('waterBottle').setAttribute('aria-label',water?tr('Один глоток воды',"One sip of water"):tr('Бутылка пуста',"Bottle empty"));
