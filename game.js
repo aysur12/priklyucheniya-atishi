@@ -336,7 +336,7 @@ function act(a){
   if(rice<ricePerCharge){message(()=>tr('Для чёток нужно '+ricePerCharge+' плошек','Collect '+ricePerCharge+' bowls to charge the beads'));return}
   rice-=ricePerCharge;
   malaReturnRemaining=0;auraRemaining=auraDuration;
-  if(level===2){wetUntil=0;splash=null}
+  wetUntil=0;splash=null
   auraSound.currentTime=0;
   auraSound.play().catch(()=>{});
   refreshMala();message(()=>tr('Защита включена',"Protection active"),.8);
@@ -434,7 +434,7 @@ function startBaggageKnockout(belt){
  baggageKnockout.play().catch(()=>{});
 }
 function hurt(attacker,shot,damage=1,hitSound){
- if(devInvincible||hp<=0||(damage===1&&(inv||auraRemaining>0)))return;
+ if(devInvincible||hp<=0||auraRemaining>0||(damage===1&&inv))return;
  if(pursuer)pursuer.sprintUntil=time+.85;
  hp=Math.max(0,hp-damage);inv=1.35;
  const fatalPuddle=hp===0&&level<2&&damage===.5&&splash?.contact;
@@ -732,10 +732,10 @@ function update(dt){
   return
  }
  const puddle=(level===2?floor===beltHeight&&altitude<beltHeight+34:onFloor)&&puddles.find(p=>playerX>=(p.clipLeft??p.x)&&playerX<=(p.clipRight??(p.x+p.w)));
- // Ignore the whole suitcase hit, including the stumble and slowdown.
- // A case first touched under protection can still hit when the aura expires.
- const protectedFromBags=level===2&&(auraRemaining>0||devInvincible);
- if(puddle&&!protectedFromBags&&puddle!==splash?.contact){
+ // Ignore puddle and suitcase hits, including stumble, splash and slowdown.
+ // A hazard first touched under protection can still hit when the aura expires.
+ const protectedFromHazard=auraRemaining>0||devInvincible;
+ if(puddle&&!protectedFromHazard&&puddle!==splash?.contact){
   if(level===2){
    puddle.hitAt=time;puddle.hitDir=facing;
   }
