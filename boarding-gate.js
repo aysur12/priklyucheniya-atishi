@@ -4,12 +4,12 @@ const gateWidth=810,gateMargin=46;
 let gateStart=208,gateOfficer=604;
 let gateThrow;
 let gateFinal=null;
-const gatePatience=3;
-const gateRushes=3;
+const gatePatience=6;
+const gateRushes=6;
 
 function resetGateThrow(){
   gateFinal=null;
-  gateThrow={start:1,patience:gatePatience,paper:null,hitAt:null,hitsOnMonk:0};
+  gateThrow={start:.7,patience:gatePatience,paper:null,hitAt:null,batAt:null,throws:0,hitsOnMonk:0};
   const portrait=$('gatePortrait').getContext('2d');
   portrait.clearRect(0,0,64,64);
   portrait.drawImage(petrovImages.walk,111,12,64,64,0,0,64,64);
@@ -32,37 +32,65 @@ function updateGateThrow(dt){
     if(time-g.hitAt>1)startGateFinal();
     return
   }
+  const done=gatePatience-g.patience;
   if(!g.paper){
     if(time<g.start+clip.release/clip.fps)return;
     // Position of the sheet at the end of the wrist flick, in game pixels.
     const x=gateOfficer-63;
-    // Allow time to parry even when the arena is narrow.
-    const speed=Math.min(202,(x-playerX-bowlReach)/.72);
-    g.paper={x,h:78,speed,age:0,back:false};
+    // Alternate crisp fastballs and slower floating change-ups after the opening throws
+    // so the player has to time each parry instead of pressing Z on autopilot.
+    const changeup=done>=2&&g.throws%3===2;
+    const fastball=done>=1&&g.throws%3===1;
+    g.throws++;
+    const base=275+done*30;
+    const target=base*(changeup?.74:fastball?1.16:1);
+    const minFlight=Math.max(.34,.52-done*.03);
+    const span=Math.max(120,gateOfficer-gateStart-63-bowlReach);
+    const speed=Math.max(185,Math.min(target,span/minFlight));
+    const rallies=g.patience<=1?3:g.patience<=3?2:g.patience<=5?1:0;
+    g.paper={x,h:78,speed,age:0,back:false,rallies,volley:0,changeup};
     return
   }
   const p=g.paper;
   p.age+=dt;
   if(p.back){
-    p.x+=325*dt;
+    p.x+=(400+done*22+p.volley*28)*dt;
     const u=Math.min(1,(p.x-p.fromX)/(gateOfficer-19-p.fromX));
     p.h=p.fromH+(105-p.fromH)*u+15*Math.sin(Math.PI*u);
     if(u>=1){
+      if(p.rallies>0){
+        p.rallies--;
+        p.volley++;
+        p.back=false;
+        p.changeup=false;
+        p.age=0;
+        p.x=gateOfficer-63;
+        p.h=78;
+        const span=Math.max(120,gateOfficer-gateStart-63-bowlReach);
+        p.speed=Math.min(490,span/.36,p.speed*1.15);
+        g.batAt=time;
+        g.start=time-clip.release/clip.fps;
+        tone(270+p.volley*55);
+        return
+      }
       g.patience--;
       updateGateMeter();
       g.hitAt=time;
       g.paper=null;
-      g.start=time+1.05;
+      g.start=time+Math.max(.32,.72-done*.08);
       tone(175)
     }
     return
   }
   const before=p.x;
   p.x-=p.speed*dt;
-  p.h=bowlHeight+15*Math.max(0,1-p.age/.32)+4*Math.sin(p.age*8);
+  const wave=(p.changeup?7:4)*Math.sin(p.age*(p.changeup?6.5:8.5));
+  p.h=bowlHeight+15*Math.max(0,1-p.age/.32)+wave;
   const contact=playerX+bowlReach;
-  if(action==='parry'&&!flipDuration&&facing===1&&Math.abs(p.h-altitude-bowlHeight)<20&&
-     before+10>=contact&&p.x-10<=contact){
+  // Require active parry timing (first 0.28 s of the 0.48 s swing) on B17.
+  const activeParry=action==='parry'&&remaining>durations.parry-.28;
+  if(activeParry&&!flipDuration&&facing===1&&Math.abs(p.h-altitude-bowlHeight)<18&&
+     before+9>=contact&&p.x-9<=contact){
     p.back=true;
     p.fromX=p.x=contact;
     p.fromH=p.h;
@@ -75,7 +103,7 @@ function updateGateThrow(dt){
   const hit=Math.abs(p.x-playerX)<21&&altitude<=p.h+8&&action!=='slide';
   if(blocked||hit||p.x<gateMargin-28){
     g.paper=null;
-    g.start=Math.max(g.start+clip.frames/clip.fps,time+.45);
+    g.start=Math.max(g.start+clip.frames/clip.fps,time+Math.max(.16,.3-done*.03));
     if(blocked)tone(295);
     else if(hit){
       const previousHealth=hp;
@@ -89,7 +117,8 @@ function drawGateThrow(){
   const g=gateThrow, p=g.paper, clip=petrovClips.paper;
   const age=time-g.start;
   const sinceHit=g.hitAt===null?Infinity:time-g.hitAt;
-  const recoil=sinceHit<.4?Math.sin(sinceHit*Math.PI/.4):0;
+  const sinceBat=g.batAt===null?Infinity:time-g.batAt;
+  const recoil=sinceHit<.4?Math.sin(sinceHit*Math.PI/.4):sinceBat<.25?-.65*Math.sin(sinceBat*Math.PI/.25):0;
   ctx.save();
   ctx.translate(gateOfficer,ground-2);
   ctx.scale(-1,1);

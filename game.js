@@ -148,6 +148,10 @@ const petrovCaptureSound=new Audio('audio/cartoon-running-sound-effect.mp3');
 petrovCaptureSound.preload='auto';
 const petrovPenSound=new Audio('audio/eralash-konec.mp3');
 petrovPenSound.preload='auto';
+const petrovGrabSound=new Audio('audio/petrov-grab.mp3');
+petrovGrabSound.preload='auto';
+const petrovWallSound=new Audio('audio/petrov-wall.mp3');
+petrovWallSound.preload='auto';
 const paperHitSounds=[
  new Audio('audio/petrov-paper-hit-1.mp3'),
  new Audio('audio/petrov-paper-hit-2.mp3')
@@ -171,7 +175,7 @@ const clipTrims = new Map([
  [shockHit,-16], [shockKnockout,-6.5], [puddlePlunge,-1],
  [fatalBaton,-12.5], [batonHit,-9.5],
  [baggageKnockout,-12.5], [baggageHit,-5],
- [petrovCaptureSound,-8], [petrovPenSound,-6],
+ [petrovCaptureSound,-8], [petrovPenSound,-6], [petrovGrabSound,-9], [petrovWallSound,-8],
  ...paperHitSounds.map(clip=>[clip,-10]),
  [waterDrink,-9], [auraSound,-11.5],
  [paradeSong,-13], [finaleSong,-14]
@@ -258,6 +262,8 @@ function enterLevel(n){
 }
 function begin(n,atGate=false){
  for(const clip of paperHitSounds)clip.pause();
+ petrovGrabSound.pause();
+ petrovWallSound.pause();
  gatePreview=atGate;
  $('gateMeter').hidden=!atGate;
  $('game').style.objectFit=atGate?'contain':'';

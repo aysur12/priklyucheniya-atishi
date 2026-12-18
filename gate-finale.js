@@ -1,6 +1,6 @@
 // B17, phase two. Use the simulation clock so the whole throw pauses together.
 function startGateFinal(standalone=false){
-  gateFinal={mode:'cuffs',at:time,started:time,folderX:gateOfficer,dir:-1,left:gateRushes,frame:12,standalone};
+  gateFinal={mode:'cuffs',at:time,started:time,folderX:gateOfficer,dir:-1,left:gateRushes,chain:0,feinted:false,frame:12,standalone};
   updateGateMeter(true);
   endX=gateWidth-gateMargin;
   message(()=>tr('«Ну всё. По-хорошему не захотели».',"“Fine. We’ll do this the hard way.”"),1.85)
@@ -19,6 +19,7 @@ function gatePose(mode,frame){
 
 function grabAtGate(){
   const g=gateFinal;
+  g.chain=0;g.feinted=false;
   g.from=gateOfficer;
   // Step backwards with the monk when the charge caught him in a corner.
   g.brace=g.dir<0?Math.max(g.from,gateMargin+340):Math.min(g.from,endX-340);
@@ -28,7 +29,10 @@ function grabAtGate(){
   action='run';remaining=0;moving=false;vertical=0;flipDuration=0;
   onFloor=false;facing=-g.dir;
   gatePose('shake',24);
-  tone(155)
+  if(typeof petrovGrabSound!=='undefined'){
+    petrovGrabSound.currentTime=0;
+    petrovGrabSound.play().catch(()=>{})
+  }else tone(155)
 }
 
 function updateGateGrab(){
@@ -80,6 +84,7 @@ function updateGateGrab(){
 
 function updateGateFinal(dt){
   const g=gateFinal,t=time-g.at;
+  const done=gateRushes-g.left;
   if(g.mode==='cuffs'){
     g.frame=12+Math.min(11,Math.floor(t*7));
     if(t>=1.85){
@@ -88,37 +93,59 @@ function updateGateFinal(dt){
     }
   }else if(g.mode==='ready'){
     g.dir=Math.sign(playerX-gateOfficer)||Math.sign(gateWidth/2-gateOfficer)||g.dir;
-    if(t>=.76){
+    if(t>=Math.max(.18,.44-done*.05)){
+      g.feinted=false;
       tone(325);
       gatePose('windup',44)
     }
   }else if(g.mode==='windup'){
-    g.frame=44+Math.min(3,Math.floor(t*6));
+    const delay=g.chain>0?Math.max(.24,.34-done*.015):Math.max(.26,.48-done*.04);
+    g.frame=44+Math.min(3,Math.floor(t*4/delay));
     g.dir=Math.sign(playerX-gateOfficer)||g.dir;
-    if(t>=.72){
+    if(t>=delay){
+      // Pump-fake on odd late openings to punish jumping on the first beep.
+      if(g.left<=3&&g.chain===0&&!g.feinted&&g.left%2===1){
+        g.feinted=true;
+        tone(220);
+        gatePose('windup',44);
+        return
+      }
       g.passed=false;
       gatePose('charge',0)
     }
   }else if(g.mode==='charge'){
-    const pace=346+(gateRushes-g.left)*44;
+    const pace=430+done*40+g.chain*28;
     gateOfficer=Math.max(gateMargin,Math.min(endX,gateOfficer+g.dir*pace*dt));
     g.frame=Math.floor(t*pace/12)%12;
     const gap=(playerX-gateOfficer)*g.dir;
-    if(!g.passed&&gap<=56&&gap>=-12&&altitude<91&&!inv&&!auraRemaining&&!devInvincible){
+    if(!g.passed&&gap<=58&&gap>=-14&&altitude<104&&!inv&&!auraRemaining&&!devInvincible){
       grabAtGate();
       return
     }
     if(gap<0)g.passed=true;
     if(gateOfficer===gateMargin||gateOfficer===endX){
-      g.left--;
-      updateGateMeter();
-      gatePose('dizzy',40);
-      tone(124)
+      const maxChain=g.left<=1?3:g.left<=3?2:g.left<=5?1:0;
+      if(g.chain<maxChain){
+        g.chain++;
+        g.dir=-g.dir;
+        tone(340+g.chain*40);
+        gatePose('windup',44)
+      }else{
+        g.chain=0;
+        g.left--;
+        updateGateMeter();
+        gatePose('dizzy',40);
+        if(typeof petrovWallSound!=='undefined'){
+          petrovWallSound.currentTime=0;
+          petrovWallSound.play().catch(()=>{})
+        }else tone(124)
+      }
     }
   }else if(g.mode==='dizzy'){
+    const recover=Math.max(.58,.98-done*.07);
     if(t<.35)g.frame=t<.1?40:t<.19?41:t<.27?42:43;
-    else g.frame=48+Math.min(11,Math.floor((t-.35)*12/1.1));
-    if(t>=1.45){
+    else g.frame=48+Math.min(11,Math.floor((t-.35)*12/(recover-.35)));
+    if(t>=recover){
       if(g.left)gatePose('ready',44);
       else{
         clearAura();held.clear();
@@ -210,9 +237,9 @@ function drawGateFinal(){
       line(x,ground-3,x+i*4,ground-17+Math.abs(i)*2,'#ffda80',2)
     }
   }
-  if(g.mode==='windup'||g.mode==='charge'&&!g.passed){
+  if(g.mode==='windup'||g.mode==='charge'&&!g.passed&&g.left>=5){
     const gap=Math.abs(playerX-gateOfficer);
-    const jump=g.mode==='charge'?gap<230:gap<155&&t>.4;
-    petrovSpeech(jump?'↑':g.dir<0?'← !':'! →',gateOfficer-camera,ground-134)
+    const jump=g.mode==='charge'&&gap<195;
+    petrovSpeech(jump?'↑':g.feinted?'!!':g.dir<0?'← !':'! →',gateOfficer-camera,ground-134)
   }
 }
