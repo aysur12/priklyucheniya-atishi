@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title data-en="The Adventures of Atisha">Приключения Атиши</title><style>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#170f21"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Атиша"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="art/apple-touch-icon.png"><title data-en="The Adventures of Atisha">Приключения Атиши</title><style>
 *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;align-content:center;background:#170f21;color:#fff4db;font:16px system-ui,sans-serif}main{width:min(1120px,100%);margin:auto;padding:16px}header,footer,.keys{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:12px}strong{font: bold 22px Georgia;color:#ffd692}button{cursor:pointer;background:#362439;color:#fff1d3;border:1px solid #806248;border-radius:6px;padding:10px 15px;font:bold 15px system-ui;touch-action:manipulation}button:hover,button:focus-visible{background:#63415a}section{position:relative;border:2px solid #967144;overflow:hidden;background:#362239}canvas{width:100%;display:block;image-rendering:pixelated}.card{position:absolute;inset:0;display:grid;align-content:center;justify-items:start;padding:5%;background:linear-gradient(90deg,#211227fa,#221627df 40%,transparent 80%)}.card[hidden]{display:none}h1{font:700 clamp(26px,5vw,68px)/1 Georgia;margin:0;color:#ffdd9e}p{max-width:31em;line-height:1.55}.go{background:#f2bb71;color:#321b26;border:0;padding:12px 24px}.go:hover{background:#ffd89d}footer{margin-top:12px;justify-content:space-between}.keys{gap:6px}#hud{font-weight:600;color:#ffdfa9}@media(max-width:650px){main{padding:5px}.card{padding:3%}p{font-size:13px;margin:6px 0;max-width:70%}button,.go{padding:6px 8px;font-size:13px}header{gap:4px}strong,#hud{font-size:14px}footer{margin-top:5px}}
 main{width:100%;height:100svh;display:flex;flex-direction:column;padding:8px}header,footer{flex:none}section{flex:1;min-height:145px}canvas{height:100%;width:100%}header{margin-bottom:6px}footer{margin-top:6px}.card{padding:4%}section:fullscreen{height:100vh;width:100vw}#full{margin-left:auto}@media(max-height:500px){main{padding:2px}header,footer{margin:0}button{padding:4px 8px}} .status{position:absolute;bottom:2%;display:flex;align-items:center;gap:7px;padding:4px 10px;border-radius:6px;color:#fff4d9;background:#241c28db;font-size:clamp(17px,2vw,24px);pointer-events:none}.status.left{left:1.5%}.status.right{right:1.5%}.status img{width:36px;height:29px;object-fit:contain;image-rendering:pixelated}#hearts{font-size:clamp(28px,3vw,42px);line-height:1;color:#ff7375;margin-right:5px}.card{z-index:1}.status{gap:clamp(7px,1vw,16px);padding:clamp(6px,1vh,13px) clamp(10px,1.4vw,24px);font-size:clamp(22px,2.4vw,38px)}#hearts{font-size:clamp(34px,4vw,62px)}.status svg{width:clamp(25px,2.6vw,40px);height:auto}.status img{width:clamp(45px,5vw,76px);height:auto}
 .go:focus-visible,.go:hover{color:#321b26;background:#ffd89d}
@@ -84,13 +84,13 @@ section:has(#gateMeter:not([hidden])){container:arena / size}
 #soundPanel{position:absolute;z-index:100;right:0;top:calc(100% + 6px);width:min(224px,85vw);padding:12px 15px;background:#302036;border:1px solid #987451;border-radius:9px;box-shadow:0 6px 20px #0007;font-size:14px}
 #soundValue{float:right;color:#ffd692;font-variant-numeric:tabular-nums}
 #soundRange{display:block;width:100%;margin:7px 0 0;height:26px;accent-color:#ffc877;cursor:pointer}
-@media(max-width:520px){header strong{flex-basis:100%}#soundPanel{position:fixed;top:auto;right:8px;margin-top:5px}}</style><main><header><strong data-en="The Adventures of Atisha">Приключения Атиши</strong><button id="full" data-en="Full screen">На весь экран</button><div id="soundControl">
-<button id="soundButton" aria-label="Громкость звука" data-en-aria-label="Sound volume" title="Громкость звука" data-en-title="Sound volume" aria-expanded="false" aria-controls="soundPanel">🔊</button>
+@media(max-width:520px){header strong{flex-basis:100%}#soundPanel{position:fixed;top:auto;right:8px;margin-top:5px}}</style><link rel="stylesheet" href="mobile.css?v=2"><body class="page"><main class="layout"><header class="topbar"><strong class="topbar__title" data-en="The Adventures of Atisha">Приключения Атиши</strong><button class="topbar__btn topbar__btn_full" id="full" data-en="Full screen">На весь экран</button><div class="topbar__sound" id="soundControl">
+<button class="topbar__btn" id="soundButton" aria-label="Громкость звука" data-en-aria-label="Sound volume" title="Громкость звука" data-en-title="Sound volume" aria-expanded="false" aria-controls="soundPanel">🔊</button>
 <div id="soundPanel" hidden>
 <label for="soundRange" data-en="Volume">Громкость</label><output id="soundValue" for="soundRange"></output>
 <input id="soundRange" type="range" min="0" max="100" step="1" value="100">
 </div>
-</div><button id="pause" data-en="Pause · P">Пауза · P</button></header><section><canvas id="game" width="800" height="360" aria-label="Дорога в аэропорт Шереметьево" data-en-aria-label="The road to Sheremetyevo Airport"></canvas><svg id="kissLayer" aria-hidden="true" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none">
+</div><button class="topbar__btn" id="pause"><span data-en="Pause">Пауза</span><span class="topbar__key"> · P</span></button></header><section class="stage"><canvas id="game" width="800" height="360" aria-label="Дорога в аэропорт Шереметьево" data-en-aria-label="The road to Sheremetyevo Airport"></canvas><svg id="kissLayer" aria-hidden="true" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none">
  <defs>
   <linearGradient id="lipInk" x2=".2" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ab2043"/><stop offset=".54" stop-color="#cf3150"/><stop offset="1" stop-color="#aa1b3d"/></linearGradient>
   <g id="lipPrint" fill="url(#lipInk)">
@@ -104,7 +104,7 @@ section:has(#gateMeter:not([hidden])){container:arena / size}
   <use href="#lipPrint" transform="translate(27 63) rotate(-13.18)"/>
   <use href="#lipPrint" transform="translate(12 96) rotate(-70.47) scale(.74)"/>
  </g></g>
-</svg><div class="status left"><span id="hearts" role="img"></span>
+</svg><div class="status left hud-bar hud-bar_left"><span id="hearts" role="img"></span>
  <svg id="waterBottle" aria-label="Вода" data-en-aria-label="Water" role="img" width="21" height="32" viewBox="0 0 14 22" shape-rendering="crispEdges">
   <defs><clipPath id="bottleInside"><path d="M5 5h4v2h1v1h1v1h1v10h-1v1H3v-1H2V9h1V8h1V7h1z"/></clipPath></defs>
   <path fill="#b9d8e6" d="M4 3h6v3l3 3v11l-2 2H3l-2-2V9l3-3z"/>
@@ -122,11 +122,11 @@ section:has(#gateMeter:not([hidden])){container:arena / size}
  </svg>
  <b id="waterCount"></b>
 </div>
-<div class="status right" aria-live="polite">
+<div class="status right hud-bar hud-bar_right" aria-live="polite">
  <img src="art/rice-bowl.png" alt="Рис" data-en-alt="Rice"><b id="riceCount"></b>
  <span id="malaCharge" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#e1ae70"><circle cx="12" cy="4" r="2.5"/><circle cx="6" cy="7" r="2.5"/><circle cx="4" cy="13" r="2.5"/><circle cx="8" cy="18" r="2.5"/><circle cx="16" cy="18" r="2.5"/><circle cx="20" cy="13" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="21" r="2.5"/></g></svg><b id="chargeCount"></b></span>
 </div>
-<div id="gateMeter" role="meter" aria-labelledby="gateLabel" aria-valuemin="0" hidden>
+<div class="hud-bar_gate" id="gateMeter" role="meter" aria-labelledby="gateLabel" aria-valuemin="0" hidden>
  <canvas id="gatePortrait" width="64" height="64" aria-hidden="true"></canvas>
  <span id="gateLabel"></span><span id="gateCount"></span>
  <div id="gateSegments" aria-hidden="true"></div>
@@ -139,7 +139,24 @@ section:has(#gateMeter:not([hidden])){container:arena / size}
  <button class="go" id="go" disabled data-en="Loading…">Загрузка…</button>
  <button id="toMenu" data-en="Main menu">Главное меню</button>
 </div>
-</section><footer><div class="keys"><button data-dir="-1" aria-label="Идти влево" data-en-aria-label="Walk left">←</button><button data-dir="1" aria-label="Идти вправо" data-en-aria-label="Walk right">→</button><button data-act="jump" data-en="↑ Jump">↑ Прыжок</button><button data-act="slide" data-en="↓ Slide">↓ Подкат</button><button data-act="parry" data-en="Z Bowl">Z Чаша</button><button data-act="drink" data-en="X Water">X Вода</button><button id="malaButton" data-act="mala" disabled data-en="C · Beads">C · Чётки</button></div><span id="location" data-en="Bebel Street">Улица Бебеля</span></footer></main><style>
+<div class="gamepad" aria-hidden="true">
+ <div class="gamepad__dpad" role="group" aria-label="Движение" data-en-aria-label="Movement">
+  <button class="gamepad__btn gamepad__btn_dir" type="button" data-touch-dir="-1" aria-label="Идти влево" data-en-aria-label="Walk left"><svg class="gamepad__arrow" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M15.5 5.5 9 12l6.5 6.5"/></svg></button>
+  <button class="gamepad__btn gamepad__btn_dir" type="button" data-touch-dir="1" aria-label="Идти вправо" data-en-aria-label="Walk right"><svg class="gamepad__arrow" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M8.5 5.5 15 12l-6.5 6.5"/></svg></button>
+ </div>
+ <div class="gamepad__actions">
+  <div class="gamepad__utils">
+   <button class="gamepad__btn gamepad__btn_util" type="button" data-touch-act="drink" aria-label="Выпить воды" data-en-aria-label="Drink water"><svg class="gamepad__icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#78e6ff" d="M12 2.5C12 2.5 6 9.8 6 14.5a6 6 0 0 0 12 0C18 9.8 12 2.5 12 2.5Z"/></svg></button>
+   <button class="gamepad__btn gamepad__btn_util gamepad__btn_disabled" type="button" data-touch-act="mala" disabled aria-label="Включить защиту чёток" data-en-aria-label="Activate prayer beads"><svg class="gamepad__icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="12" cy="4" r="2.3"/><circle cx="6" cy="7" r="2.3"/><circle cx="4" cy="13" r="2.3"/><circle cx="8" cy="18" r="2.3"/><circle cx="16" cy="18" r="2.3"/><circle cx="20" cy="13" r="2.3"/><circle cx="18" cy="7" r="2.3"/><circle cx="12" cy="21" r="2.3"/></g></svg></button>
+  </div>
+  <div class="gamepad__main">
+   <button class="gamepad__btn gamepad__btn_parry" type="button" data-touch-act="parry" aria-label="Отбить чашей" data-en-aria-label="Parry with bowl"><svg class="gamepad__icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M3 10h18a9 9 0 0 1-18 0Zm4 9h10"/></svg><span class="gamepad__label" data-en="Bowl">Чаша</span></button>
+   <button class="gamepad__btn gamepad__btn_jump" type="button" data-touch-act="jump" aria-label="Прыжок" data-en-aria-label="Jump"><svg class="gamepad__arrow gamepad__arrow_jump" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M5.5 14.5 12 8l6.5 6.5"/></svg></button>
+   <button class="gamepad__btn gamepad__btn_slide" type="button" data-touch-act="slide" aria-label="Подкат" data-en-aria-label="Slide"><svg class="gamepad__arrow" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M5.5 9.5 12 16l6.5-6.5"/></svg></button>
+  </div>
+ </div>
+</div>
+</section><footer class="controls"><div class="keys"><button data-dir="-1" aria-label="Идти влево" data-en-aria-label="Walk left">←</button><button data-dir="1" aria-label="Идти вправо" data-en-aria-label="Walk right">→</button><button data-act="jump" data-en="↑ Jump">↑ Прыжок</button><button data-act="slide" data-en="↓ Slide">↓ Подкат</button><button data-act="parry" data-en="Z Bowl">Z Чаша</button><button data-act="drink" data-en="X Water">X Вода</button><button id="malaButton" data-act="mala" disabled data-en="C · Beads">C · Чётки</button></div><span id="location" data-en="Bebel Street">Улица Бебеля</span></footer></main><style>
 #opening {position:fixed;inset:0;margin:0;border:0;width:100%;max-width:none;height:100%;max-height:none;box-sizing:border-box;padding:7vw;background:#06313c url('art/atisha-opening.png') center/cover no-repeat;color:#fff4d6}
 #opening[open] {display:grid;align-content:center;justify-items:start}
 #opening h1 {font-size:clamp(38px,5.7vw,100px);color:inherit;text-shadow:0 3px 14px #002229}
@@ -266,6 +283,14 @@ opening.addEventListener('keydown', event => event.stopPropagation());
   <button data-exit hidden data-en="Main menu">Главное меню</button>
  </footer>
 </dialog>
+<div class="rotate-tip" role="dialog" aria-modal="true" aria-label="Поверните телефон" data-en-aria-label="Rotate your phone">
+ <div class="rotate-tip__card">
+  <svg class="rotate-tip__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="18" r="1" fill="currentColor"/></svg>
+  <b class="rotate-tip__title" data-en="Rotate your phone">Поверните телефон</b>
+  <span class="rotate-tip__text" data-en="Landscape mode gives a wider view of the road, puddles, and enemies.">Горизонтально лучше видно дорогу, лужи и врагов впереди.</span>
+  <button class="rotate-tip__btn" type="button" data-en="Play anyway">Играть так</button>
+ </div>
+</div>
 <script src="language.js"></script>
 <script src="victory-film.js"></script>
 <script src="luggage.js"></script><script src="patrol.js"></script>
@@ -275,4 +300,4 @@ opening.addEventListener('keydown', event => event.stopPropagation());
 <script src="parade-art.js"></script>
 <script src="parade-yard.js"></script>
 <script src="gate-defeat.js"></script>
-<script src="intro.js"></script><script src="levels.js"></script><script src="game.js?v=2"></script><script src="menu.js"></script></html>
+<script src="intro.js"></script><script src="levels.js"></script><script src="game.js?v=3"></script><script src="menu.js"></script><script src="mobile.js?v=1"></script></body></html>

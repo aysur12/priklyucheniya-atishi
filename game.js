@@ -63,6 +63,7 @@ function refreshMala(){
  $('malaCharge').setAttribute('aria-label',tr('Зарядов чёток — ',"Prayer bead charges: ")+charges);
  $('malaButton').disabled=!charges||auraRemaining>0;
  $('malaCharge').classList.toggle('ready',charges>0||auraRemaining>0);
+ if(typeof syncTouchControls==='function')syncTouchControls();
 }
 let bowls=[],streetRiceTotal=0,catchStarted=-1;
 function collectRice(){
